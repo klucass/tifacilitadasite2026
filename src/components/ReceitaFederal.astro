@@ -1,0 +1,148 @@
+---
+import { Image } from "astro:assets";
+import predio from "../assets/images/predio-receita-federal.jpg";
+
+// Campanha Receita Federal (dez/2026): conteúdo programático provisório
+// publicado em 27/11/2026. Mesmos textos do Instagram e do e-mail
+// (Desktop/marketing tif/campanha-receita-federal).
+const blocos = [
+  { nome: "Dados e análise", topicos: "tópicos 1 a 5" },
+  { nome: "Código e bancos de dados", topicos: "6 a 8" },
+  { nome: "Big Data, nuvem e ciência de dados", topicos: "9 a 11" },
+  { nome: "Inteligência Artificial", topicos: "12 a 15" },
+  { nome: "Segurança da informação", topicos: "16 a 19" },
+];
+
+const guia = [
+  {
+    titulo: "Roteiro de estudo",
+    texto: "qual aula do curso cobre cada tópico do conteúdo programático.",
+  },
+  {
+    titulo: "Cadernos de questões da FGV",
+    texto: "separados por assunto, para treinar no estilo da banca.",
+  },
+  {
+    titulo: "Aulas novas",
+    texto:
+      "para cobrir 100% do conteúdo, incluindo IA generativa e a Portaria RFB nº 647/2026.",
+  },
+];
+---
+
+<section
+  id="receita-federal"
+  style="position:relative;overflow:hidden;background:#1E0A52;color:#fff"
+>
+  <Image
+    src={predio}
+    alt=""
+    aria-hidden="true"
+    widths={[640, 1280, 1920]}
+    sizes="100vw"
+    loading="lazy"
+    style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;opacity:0.28"
+  />
+  <div
+    aria-hidden="true"
+    style="position:absolute;inset:0;background:linear-gradient(90deg,#1E0A52 0%,rgba(51,20,140,0.92) 55%,rgba(51,20,140,0.7) 100%)"
+  >
+  </div>
+  <div
+    style="position:relative;max-width:1180px;margin:0 auto;padding:clamp(64px,9vw,104px) clamp(20px,5vw,28px);display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:clamp(36px,5vw,56px);align-items:center"
+  >
+    <div>
+      <span
+        style="display:inline-flex;align-items:center;background:#5800FF;color:#fff;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:18px"
+        >Conteúdo programático divulgado</span
+      >
+      <h2
+        style="font-size:clamp(30px,5vw,48px);line-height:1.04;letter-spacing:-0.025em;font-weight:800;margin:0 0 16px;color:#fff"
+      >
+        Receita Federal
+      </h2>
+      <p
+        style="font-size:clamp(19px,2.6vw,23px);line-height:1.35;font-weight:700;color:#72FFFF;margin:0 0 20px;max-width:520px"
+      >
+        Fluência em Dados: seu curso já cobre o que vai cair
+      </p>
+      <p
+        style="font-size:17px;line-height:1.6;color:#D6D2E6;margin:0 0 24px;max-width:560px"
+      >
+        A matéria de Fluência em Dados tem <strong style="color:#fff"
+          >19 tópicos</strong
+        >, iguais para <strong style="color:#fff">Auditor-Fiscal</strong> e <strong
+          style="color:#fff">Analista-Tributário</strong
+        >, no Módulo I de Conhecimentos Básicos. Comparamos tópico por tópico
+        com o Resumo Facilitado de Fluência em Dados e o conteúdo é muito
+        parecido.
+      </p>
+      <ul
+        style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;max-width:520px"
+      >
+        {
+          blocos.map((b) => (
+            <li style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.14);font-size:16px">
+              <span style="font-weight:600;color:#fff">{b.nome}</span>
+              <span style="flex:none;font-size:14px;color:#B8B5C6">
+                {b.topicos}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div
+      style="background:#fff;color:#0B0B12;border-radius:22px;padding:clamp(28px,4vw,40px);box-shadow:0 24px 60px rgba(0,0,0,0.25)"
+    >
+      <span
+        style="display:inline-flex;align-items:center;background:#72FFFF;color:#1E0A52;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px"
+        >Novo · Bônus</span
+      >
+      <h3
+        style="font-size:clamp(22px,3vw,28px);line-height:1.15;letter-spacing:-0.02em;font-weight:800;margin:0 0 10px"
+      >
+        + Guia Bônus Receita Federal
+      </h3>
+      <p style="font-size:15px;line-height:1.55;color:#5A5A66;margin:0 0 22px">
+        Sem curso novo: o Fluência em Dados que você já conhece ganha um guia
+        bônus para a prova da Receita.
+      </p>
+      <ol
+        style="list-style:none;margin:0 0 26px;padding:0;display:flex;flex-direction:column;gap:14px"
+      >
+        {
+          guia.map((g, i) => (
+            <li style="display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.5;color:#3A3A44">
+              <span style="flex:none;width:26px;height:26px;border-radius:8px;background:#F0EDFA;color:#5800FF;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">
+                {i + 1}
+              </span>
+              <span>
+                <strong style="color:#0B0B12">{g.titulo}:</strong> {g.texto}
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+      <a
+        class="cta cta-primary"
+        href="#oferta"
+        style="text-decoration:none;background:#5800FF;color:#fff;padding:16px 24px;border-radius:11px;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px"
+        >Quero começar a estudar <span style="font-size:18px">→</span></a
+      >
+      <p
+        style="font-size:14px;line-height:1.5;color:#5A5A66;margin:16px 0 0;text-align:center"
+      >
+        Já é aluno? Você não precisa fazer nada: o guia bônus vai ser liberado
+        no seu curso.
+      </p>
+    </div>
+  </div>
+  <p
+    style="position:relative;max-width:1180px;margin:0 auto;padding:0 clamp(20px,5vw,28px) 32px;font-size:12px;line-height:1.5;color:#9A96AC"
+  >
+    Fonte: versão provisória do conteúdo programático, publicada pela Receita
+    Federal em 27/11/2026. O conteúdo oficial será o do edital de abertura.
+  </p>
+</section>
