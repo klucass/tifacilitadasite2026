@@ -6,6 +6,7 @@ import BancasStrip from "../components/BancasStrip.astro";
 import Benefits from "../components/Benefits.astro";
 import BarraCompra from "../components/BarraCompra.astro";
 import ReceitaFederal from "../components/ReceitaFederal.astro";
+import GuiaReceita from "../components/GuiaReceita.astro";
 import { Image } from "astro:assets";
 import logo from "../assets/images/logo.png";
 import capaAlagoas from "../assets/images/capa_alagoas.png";
@@ -136,29 +137,6 @@ const bonus: Modulo[] = [
     nome: "Sigilo Fiscal e Bancário",
     selo: "Ampliado",
     topicos: ["Fiscalização tributária no CTN", "Sigilo fiscal (art. 198 do CTN) e exceções", "Transferência de sigilo", "Compartilhamento de informações fiscais (Tema 990)", "Sigilo bancário (LC 105/2001)", "Decreto 3.724/2001"],
-  },
-];
-
-// Guia Bônus Receita Federal: o que entrou no curso para cobrir os tópicos
-// do conteúdo programático da RFB (análise de 02/12/2026).
-const aulasReceita = [
-  { nome: "Bancos de dados não relacionais", topico: "tópicos 8.2 e 8.5" },
-  { nome: "Visualização de dados: Microsoft Fabric, Python, R e JavaScript", topico: "tópico 3" },
-  { nome: "Linguagem R", topico: "tópico 7.3" },
-  { nome: "Versionamento de código com Git", topico: "tópico 6" },
-  { nome: "IA generativa, LLMs e processamento de linguagem natural", topico: "tópicos 13 e 15" },
-  { nome: "Segurança da informação aplicada a dados e IA", topico: "tópicos 16 a 19" },
-];
-
-// Aulas que já existiam no curso e foram ampliadas para a Receita.
-const aulasAmpliadas = [
-  {
-    nome: "Big Data: computação em nuvem e plataformas para Big Data",
-    topico: "tópicos 9 e 10",
-  },
-  {
-    nome: "Governança de Dados: qualidade, ética e governança de IA e Portaria RFB nº 647/2026",
-    topico: "tópicos 4, 5 e 14",
   },
 ];
 
@@ -323,109 +301,7 @@ const faqs = [
             </div>
           ))
         }
-        <div
-          class="mod"
-          style="grid-column:1/-1;border:1.5px solid #5800FF;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap"
-          >
-            <span
-              style="flex:none;background:#72FFFF;color:#1E0A52;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800"
-              >Novo bônus</span
-            >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0;color:#0B0B12"
-            >
-              Guia Bônus Receita Federal
-            </h3>
-          </div>
-          <div
-            style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:clamp(20px,4vw,40px)"
-          >
-            <div>
-              <p
-                style="font-size:15px;line-height:1.55;color:#5A5A66;margin:0 0 16px"
-              >
-                Os 19 tópicos de Fluência em Dados da Receita Federal, iguais
-                para Auditor-Fiscal e Analista-Tributário, ligados às aulas do
-                curso.
-              </p>
-              <ul
-                style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-              >
-                <li
-                  style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-                >
-                  <span
-                    style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-                  ></span>Roteiro de estudo: qual aula cobre cada tópico
-                </li>
-                <li
-                  style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-                >
-                  <span
-                    style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-                  ></span>Cadernos de questões da FGV separados por assunto
-                </li>
-                <li
-                  style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-                >
-                  <span
-                    style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-                  ></span>Aulas novas para cobrir 100% do conteúdo
-                </li>
-              </ul>
-            </div>
-            <div>
-              <div
-                style="font-size:13px;font-weight:700;color:#5800FF;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:12px"
-              >
-                Aulas novas · já no curso
-              </div>
-              <ul
-                style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-              >
-                {
-                  aulasReceita.map((a) => (
-                    <li style="display:flex;gap:11px;align-items:flex-start;justify-content:space-between;font-size:15px;color:#3A3A44;line-height:1.45">
-                      <span style="display:flex;gap:11px;align-items:flex-start">
-                        <span style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px" />
-                        {a.nome}
-                      </span>
-                      <span style="flex:none;font-size:12px;color:#8A8A95;white-space:nowrap;margin-top:2px">
-                        {a.topico}
-                      </span>
-                    </li>
-                  ))
-                }
-              </ul>
-              <div
-                style="font-size:13px;font-weight:700;color:#5800FF;letter-spacing:0.04em;text-transform:uppercase;margin:22px 0 12px"
-              >
-                Aulas ampliadas · já no curso
-              </div>
-              <ul
-                style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-              >
-                {
-                  aulasAmpliadas.map((a) => (
-                    <li style="display:flex;gap:11px;align-items:flex-start;justify-content:space-between;font-size:15px;color:#3A3A44;line-height:1.45">
-                      <span style="display:flex;gap:11px;align-items:flex-start">
-                        <span style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px" />
-                        {a.nome}
-                      </span>
-                      <span style="flex:none;font-size:12px;color:#8A8A95;white-space:nowrap;margin-top:2px">
-                        {a.topico}
-                      </span>
-                    </li>
-                  ))
-                }
-              </ul>
-            </div>
-          </div>
-        </div>
+        <GuiaReceita />
       </div>
     </div>
   </section>

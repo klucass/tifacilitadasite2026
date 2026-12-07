@@ -1,0 +1,291 @@
+---
+/**
+ * Guia Bônus Receita Federal, no fim do conteúdo programático. Usa a mesma
+ * linguagem da série "Semana da Receita Federal" do Instagram: noite com o
+ * brilho do roxo da marca, guilloché e moldura dupla em champanhe, títulos
+ * em serifa. Continua sendo um `.mod`, então no celular vira item da sanfona.
+ * A trama vem de public/rfb/guilloche.svg (gerada no projeto aulas, em
+ * scripts/gerar-guilloche.mjs).
+ */
+import "@fontsource-variable/fraunces/opsz.css";
+import "@fontsource-variable/fraunces/opsz-italic.css";
+
+// O que entrou no curso para cobrir os tópicos do conteúdo programático da
+// RFB (análise de 02/12/2026).
+const aulasNovas = [
+  { nome: "Bancos de dados não relacionais", topico: "8.2 e 8.5" },
+  { nome: "Visualização de dados: Microsoft Fabric, Python, R e JavaScript", topico: "3" },
+  { nome: "Linguagem R", topico: "7.3" },
+  { nome: "Versionamento de código com Git", topico: "6" },
+  { nome: "IA generativa, LLMs e processamento de linguagem natural", topico: "13 e 15" },
+  { nome: "Segurança da informação aplicada a dados e IA", topico: "16 a 19" },
+];
+
+const aulasAmpliadas = [
+  { nome: "Big Data: computação em nuvem e plataformas para Big Data", topico: "9 e 10" },
+  {
+    nome: "Governança de Dados: qualidade, ética e governança de IA e Portaria RFB nº 647/2026",
+    topico: "4, 5 e 14",
+  },
+];
+
+const entregas = [
+  { titulo: "Roteiro de estudo", texto: "qual aula cobre cada tópico do conteúdo programático." },
+  { titulo: "Cadernos da FGV", texto: "questões separadas por assunto, no estilo da banca." },
+  { titulo: "Aulas novas", texto: "para cobrir 100% do conteúdo de Fluência em Dados." },
+];
+const romanos = ["I", "II", "III"];
+---
+
+<div class="mod guia">
+  <div class="mod-head guia__topo">
+    <span class="guia__sobretitulo">Novo bônus · Edição 2026</span>
+    <h3 class="guia__titulo">Guia Bônus <em>Receita Federal</em></h3>
+  </div>
+
+  <div class="guia__corpo">
+    <div class="guia__lado">
+      <p class="guia__intro">
+        Os <strong>19 tópicos</strong> de Fluência em Dados da Receita Federal,
+        iguais para Auditor-Fiscal e Analista-Tributário, ligados às aulas do
+        curso.
+      </p>
+      <ol class="guia__entregas">
+        {
+          entregas.map((e, i) => (
+            <li>
+              <span class="guia__romano">{romanos[i]}</span>
+              <span>
+                <strong>{e.titulo}:</strong> {e.texto}
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="guia__selo" aria-hidden="true">
+        <span>Fluência</span><b>RFB</b><span>em dados</span>
+      </p>
+    </div>
+
+    <div class="guia__lado">
+      <p class="guia__rotulo">Aulas novas · já no curso</p>
+      <ul class="guia__lista">
+        {
+          aulasNovas.map((a) => (
+            <li>
+              <span>{a.nome}</span>
+              <span class="guia__topico">tóp. {a.topico}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="guia__rotulo">Aulas ampliadas · já no curso</p>
+      <ul class="guia__lista">
+        {
+          aulasAmpliadas.map((a) => (
+            <li>
+              <span>{a.nome}</span>
+              <span class="guia__topico">tóp. {a.topico}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</div>
+
+<style>
+  .guia {
+    --champanhe: #d8c08f;
+    --champanhe-suave: rgba(216, 192, 143, 0.45);
+    --noite: #0c0a1a;
+    --noite-2: #1a1040;
+    grid-column: 1 / -1;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 18px;
+    padding: clamp(40px, 6vw, 64px) clamp(28px, 6vw, 64px);
+    color: #cfc9dc;
+    background:
+      /* grão de papel */
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+      url("/rfb/guilloche.svg") right -180px top -120px / 900px auto no-repeat,
+      radial-gradient(700px 500px at 92% 0%, rgba(91, 16, 240, 0.55), transparent 62%),
+      radial-gradient(600px 500px at 0% 100%, rgba(91, 16, 240, 0.3), transparent 65%),
+      linear-gradient(160deg, var(--noite-2), var(--noite) 60%);
+    box-shadow:
+      0 30px 70px -20px rgba(30, 10, 82, 0.55),
+      0 0 0 1px rgba(91, 16, 240, 0.4);
+  }
+
+  /* Moldura dupla de documento, com cantoneiras. */
+  .guia::before {
+    content: "";
+    position: absolute;
+    inset: 14px;
+    z-index: -1;
+    border: 1px solid var(--champanhe-suave);
+    border-radius: 8px;
+    outline: 1px solid rgba(216, 192, 143, 0.16);
+    outline-offset: -7px;
+    pointer-events: none;
+    --c: var(--champanhe);
+    background:
+      linear-gradient(var(--c), var(--c)) 0 0 / 22px 2px,
+      linear-gradient(var(--c), var(--c)) 0 0 / 2px 22px,
+      linear-gradient(var(--c), var(--c)) 100% 0 / 22px 2px,
+      linear-gradient(var(--c), var(--c)) 100% 0 / 2px 22px,
+      linear-gradient(var(--c), var(--c)) 0 100% / 22px 2px,
+      linear-gradient(var(--c), var(--c)) 0 100% / 2px 22px,
+      linear-gradient(var(--c), var(--c)) 100% 100% / 22px 2px,
+      linear-gradient(var(--c), var(--c)) 100% 100% / 2px 22px;
+    background-repeat: no-repeat;
+  }
+
+  .guia__topo {
+    display: grid;
+    gap: 14px;
+    margin-bottom: clamp(28px, 4vw, 40px);
+    padding-bottom: clamp(22px, 3vw, 28px);
+    border-bottom: 1px solid rgba(216, 192, 143, 0.25);
+  }
+  .guia__sobretitulo {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--champanhe);
+  }
+  .guia__titulo {
+    margin: 0;
+    font-family: "Fraunces Variable", Georgia, serif;
+    font-weight: 300;
+    font-size: clamp(32px, 5vw, 52px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    color: #f3eee4;
+  }
+  .guia__titulo em {
+    font-style: italic;
+    font-weight: 500;
+    color: #fff;
+  }
+
+  .guia__corpo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: clamp(32px, 5vw, 56px);
+  }
+  .guia__lado { position: relative; }
+
+  .guia__intro {
+    margin: 0 0 26px;
+    font-size: 17px;
+    line-height: 1.6;
+    max-width: 440px;
+  }
+  .guia__intro strong { color: var(--champanhe); font-weight: 700; }
+
+  .guia__entregas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 16px;
+  }
+  .guia__entregas li {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 12px;
+    align-items: baseline;
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+  .guia__entregas strong { color: #fff; }
+  .guia__romano {
+    font-family: "Fraunces Variable", Georgia, serif;
+    font-size: 26px;
+    line-height: 1;
+    color: var(--champanhe);
+  }
+
+  .guia__selo {
+    position: relative;
+    width: 128px;
+    height: 128px;
+    margin: 36px 0 0;
+    border-radius: 50%;
+    border: 1px solid var(--champanhe);
+    display: grid;
+    place-content: center;
+    text-align: center;
+    transform: rotate(-8deg);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--champanhe);
+  }
+  .guia__selo::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    border: 1px dashed var(--champanhe-suave);
+  }
+  .guia__selo b {
+    font-family: "Fraunces Variable", Georgia, serif;
+    font-size: 36px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+    color: #fff;
+  }
+
+  .guia__rotulo {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--champanhe);
+  }
+  .guia__lista + .guia__rotulo { margin-top: 28px; }
+  .guia__lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .guia__lista li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 18px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    font-size: 15px;
+    line-height: 1.45;
+    color: #ece8f5;
+  }
+  .guia__topico {
+    flex: none;
+    font-family: "Fraunces Variable", Georgia, serif;
+    font-style: italic;
+    font-size: 15px;
+    color: var(--champanhe);
+    white-space: nowrap;
+  }
+
+  /* Na sanfona do celular: a seta em champanhe e o título sem a linha. */
+  :global(.mods-js) .guia .guia__topo::after {
+    border-color: var(--champanhe);
+  }
+  :global(.mods-js) .guia.mod--fechado .guia__topo { border-bottom: 0; }
+
+  @media (max-width: 760px) {
+    .mod.guia { padding: 30px 24px !important; }
+    .guia::before { inset: 8px; }
+    .guia__selo { display: none; }
+  }
+</style>
