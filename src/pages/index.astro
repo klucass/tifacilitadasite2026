@@ -48,7 +48,8 @@ const gallery = Array.from({ length: totalAulas }, (_, i) => {
 
 // Conteúdo programático do Resumo Facilitado de Fluência em Dados. Python
 // deixou de ser bônus em 07/12/2026 e as aulas novas da Receita Federal
-// entraram como módulos regulares. `selo` marca o que é novo ou ampliado.
+// entraram como módulos regulares; Git ficou como bônus. `selo` marca o que
+// é novo ou ampliado.
 type Modulo = { nome: string; topicos: string[]; selo?: "Novo" | "Ampliado" };
 
 const modulos: Modulo[] = [
@@ -115,11 +116,6 @@ const modulos: Modulo[] = [
     topicos: ["Sintaxe, vetores e fatores", "Matrizes, listas e data frames", "Família apply e agregação", "Tidyverse: dplyr, pipe e tidyr", "Gráficos com R base e ggplot2", "Estatística e modelos"],
   },
   {
-    nome: "Versionamento de Código com Git",
-    selo: "Novo",
-    topicos: ["As três áreas e os estados do arquivo", "Branches e repositórios remotos", "Merge, rebase e cherry-pick", "Stash, reset, restore e revert", "Tags, GitFlow e hooks", "GitHub e GitLab"],
-  },
-  {
     nome: "Segurança da Informação Aplicada a Dados e IA",
     selo: "Novo",
     topicos: ["Pilares da segurança da informação", "Classificação da informação", "Privacidade e controle de acesso", "Criptografia, hash e certificado digital", "Phishing e engenharia social", "Segurança dos dados usados por IA"],
@@ -127,6 +123,11 @@ const modulos: Modulo[] = [
 ];
 
 const bonus: Modulo[] = [
+  {
+    nome: "Versionamento de Código com Git",
+    selo: "Novo",
+    topicos: ["As três áreas e os estados do arquivo", "Branches e repositórios remotos", "Merge, rebase e cherry-pick", "Stash, reset, restore e revert", "Tags, GitFlow e hooks", "GitHub e GitLab"],
+  },
   {
     nome: "LGPD",
     topicos: ["Fundamentos e princípios da LGPD", "Dados pessoais e dados sensíveis", "Bases legais para tratamento", "Direitos do titular", "Agentes de tratamento (controlador e operador)", "ANPD"],
@@ -241,15 +242,15 @@ const faqs = [
         <h2
           style="font-size:clamp(28px,4.6vw,44px);line-height:1.06;letter-spacing:-0.025em;font-weight:800;margin:0 0 16px"
         >
-          16 módulos completos, do banco de dados à IA generativa.
+          15 módulos completos, do banco de dados à IA generativa.
         </h2>
         <p
           style="font-size:18px;line-height:1.6;color:#5A5A66;margin:0;max-width:600px"
         >
           Cada aula traz um resumo em PDF esquematizado e simplificado +
           cadernos de questões do TEC Concursos para treinar e aprofundar. Você
-          ainda recebe 2 módulos bônus (LGPD e Sigilo Fiscal e Bancário) e o
-          Guia Bônus Receita Federal.
+          ainda recebe 3 módulos bônus (Git, LGPD e Sigilo Fiscal e Bancário)
+          e o Guia Bônus Receita Federal.
         </p>
       </div>
       <div
@@ -606,7 +607,7 @@ const faqs = [
             style="display:flex;gap:14px;align-items:flex-start;font-size:17px;color:#3A3A44"
           >
             <span style="color:#5800FF;font-weight:800;flex:none">✓</span
-            >Material completo em PDF com 16 módulos + 2 bônus
+            >Material completo em PDF com 15 módulos + 3 bônus
           </li>
           <li
             style="display:flex;gap:14px;align-items:flex-start;font-size:17px;color:#3A3A44"
@@ -857,7 +858,7 @@ const faqs = [
       <p
         style="font-size:clamp(17px,2.4vw,19px);line-height:1.6;color:#D8CEFF;margin:0 auto 36px;max-width:560px"
       >
-        16 módulos + 2 bônus esquematizados + cadernos de questões por R$97, com
+        15 módulos + 3 bônus esquematizados + cadernos de questões por R$97, com
         7 dias de garantia.
       </p>
       <a
