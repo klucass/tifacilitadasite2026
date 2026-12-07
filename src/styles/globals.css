@@ -133,43 +133,6 @@ html {
     display: none;
   }
 
-  /* --- Módulos recolhíveis (o script fica no Layout) --- */
-  .mods-js .mod {
-    padding: 18px 20px !important;
-  }
-  .mods-js .mod-head {
-    position: relative;
-    cursor: pointer;
-    padding-right: 34px;
-    -webkit-tap-highlight-color: transparent;
-  }
-  /* Seta desenhada com borda, sem depender de glifo da fonte. */
-  .mods-js .mod-head::after {
-    content: "";
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    width: 9px;
-    height: 9px;
-    margin-top: -8px;
-    border-right: 2.5px solid #5800ff;
-    border-bottom: 2.5px solid #5800ff;
-    transform: rotate(45deg);
-    transition: transform 0.18s ease;
-  }
-  .mods-js .mod:not(.mod--fechado) .mod-head::after {
-    transform: rotate(-135deg);
-    margin-top: -2px;
-  }
-  .mods-js .mod--fechado > :not(.mod-head) {
-    display: none !important;
-  }
-  .mods-js .mod--fechado .mod-head {
-    margin-bottom: 0 !important;
-    padding-bottom: 0 !important;
-    border-bottom: 0 !important;
-  }
-
   /* --- Aulas da SEFAZ: número, título e ícone numa linha; selo e bloco na outra --- */
   .aula > summary {
     display: grid !important;
@@ -251,6 +214,57 @@ html {
   /* O rodapé não fica escondido atrás da barra. */
   body:has(.barra-compra) footer {
     padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+
+/* --- Módulos recolhíveis em sanfona (o script fica no Layout) --- */
+.mods-js .mod {
+  padding: 22px clamp(20px, 3vw, 32px) !important;
+}
+@media (max-width: 760px) {
+  .mods-js .mod {
+    padding: 18px 20px !important;
+  }
+}
+.mods-js .mod-head {
+  position: relative;
+  cursor: pointer;
+  padding-right: 34px;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Seta desenhada com borda, sem depender de glifo da fonte. */
+.mods-js .mod-head::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -8px;
+  border-right: 2.5px solid #5800ff;
+  border-bottom: 2.5px solid #5800ff;
+  transform: rotate(45deg);
+  transition: transform 0.18s ease;
+}
+.mods-js .mod:not(.mod--fechado) .mod-head::after {
+  transform: rotate(-135deg);
+  margin-top: -2px;
+}
+.mods-js .mod--fechado > :not(.mod-head) {
+  display: none !important;
+}
+.mods-js .mod--fechado .mod-head {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom: 0 !important;
+}
+
+/* No desktop os tópicos de um módulo aberto se espalham em colunas. */
+@media (min-width: 761px) {
+  .mod-topicos {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 32px !important;
   }
 }
 

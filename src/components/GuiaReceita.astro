@@ -3,7 +3,7 @@
  * Guia Bônus Receita Federal, no fim do conteúdo programático. Usa a mesma
  * linguagem da série "Semana da Receita Federal" do Instagram: noite com o
  * brilho do roxo da marca, guilloché e moldura dupla em champanhe, títulos
- * em serifa. Continua sendo um `.mod`, então no celular vira item da sanfona.
+ * em serifa. Continua sendo um `.mod`, então vira item da sanfona.
  * A trama vem de public/rfb/guilloche.svg (gerada no projeto aulas, em
  * scripts/gerar-guilloche.mjs).
  */
@@ -282,6 +282,11 @@ const romanos = ["I", "II", "III"];
     border-color: var(--champanhe);
   }
   :global(.mods-js) .guia.mod--fechado .guia__topo { border-bottom: 0; }
+
+  /* Na sanfona do desktop o guia mantém o respiro da moldura dupla. */
+  @media (min-width: 761px) {
+    .mod.guia { padding: clamp(32px, 4vw, 44px) clamp(28px, 5vw, 56px) !important; }
+  }
 
   @media (max-width: 760px) {
     .mod.guia { padding: 30px 24px !important; }
