@@ -46,25 +46,118 @@ const gallery = Array.from({ length: totalAulas }, (_, i) => {
   };
 });
 
-// Guia Bônus Receita Federal: aulas novas para cobrir os tópicos do conteúdo
-// programático da RFB que o curso ainda não tem (análise de 02/12/2026).
+// Conteúdo programático do Resumo Facilitado de Fluência em Dados. Python
+// deixou de ser bônus em 07/12/2026 e as aulas novas da Receita Federal
+// entraram como módulos regulares. `selo` marca o que é novo ou ampliado.
+type Modulo = { nome: string; topicos: string[]; selo?: "Novo" | "Ampliado" };
+
+const modulos: Modulo[] = [
+  {
+    nome: "Banco de Dados",
+    topicos: ["Fundamentos de Banco de Dados", "Índices", "Views", "Procedures", "Bancos relacionais e não relacionais"],
+  },
+  {
+    nome: "Bancos de Dados Não Relacionais",
+    selo: "Novo",
+    topicos: ["NoSQL, sharding e replicação", "Teorema CAP, BASE e consistência", "Chave-valor e Redis", "Documentos e MongoDB", "Família de colunas: Cassandra e HBase", "Grafos, Neo4j e Cypher"],
+  },
+  {
+    nome: "SQL",
+    topicos: ["Comando Select", "Comandos de Definição", "Comandos de Manipulação", "Comandos de Controle", "Comandos de Transação", "Agrupamento", "Relacionamentos"],
+  },
+  {
+    nome: "Mineração de Dados",
+    topicos: ["KDD", "Crisp-DM", "Técnicas descritivas e preditivas", "Classificação", "Regressão", "Associação", "Clusterização", "Mineração de Texto"],
+  },
+  {
+    nome: "Gestão da Informação",
+    topicos: ["Dados, Informação e Conhecimento", "Dados Estruturados", "Dados Semiestruturados", "Dados Não Estruturados", "Dados Abertos", "Metadados"],
+  },
+  {
+    nome: "Modelagem Relacional",
+    topicos: ["Etapas da Modelagem de Dados", "Arquitetura Três Esquemas", "Entidades", "Relacionamentos", "Cardinalidade"],
+  },
+  {
+    nome: "Modelagem Multidimensional e BI",
+    topicos: ["Data Warehouse", "Data Mart", "OLAP", "Business Intelligence", "Dashboards e Power BI"],
+  },
+  {
+    nome: "Visualização de Dados",
+    selo: "Novo",
+    topicos: ["O gráfico certo para cada pergunta", "Boas práticas e storytelling", "Power BI: Power Query, DAX e modelagem", "Tableau, Qlik e outras ferramentas", "Microsoft Fabric", "Bibliotecas de Python, R e JavaScript"],
+  },
+  {
+    nome: "Big Data e Computação em Nuvem",
+    selo: "Ampliado",
+    topicos: ["Os Vs do Big Data", "Arquiteturas Lambda e Kappa", "Data lake, lakehouse e data mesh", "Hadoop, Spark e Kafka", "Modelos de serviço e de implantação", "Contêineres, serverless e borda", "Big Data na nuvem"],
+  },
+  {
+    nome: "Governança de Dados e da IA",
+    selo: "Ampliado",
+    topicos: ["Framework DAMA-DMBOK", "Políticas, metadados, catálogo e linhagem", "Papéis e modelos de governança", "Qualidade de dados", "Transparência, vieses e supervisão humana", "Política de IA da Receita Federal (Portaria RFB nº 647/2026)"],
+  },
+  {
+    nome: "Machine Learning",
+    topicos: ["Algoritmos Supervisionados", "Algoritmos Não Supervisionados", "Aprendizado por Reforço", "Deep Learning", "Etapas de Machine Learning", "Métricas de resultado", "Matriz de Confusão"],
+  },
+  {
+    nome: "IA Generativa e PLN",
+    selo: "Novo",
+    topicos: ["Modelos generativos e fundacionais", "Processamento de linguagem natural", "LLM: tokens, embeddings e transformer", "Capacidades e limitações", "Alucinação e viés algorítmico", "Engenharia de prompts e RAG"],
+  },
+  {
+    nome: "Python",
+    topicos: ["Sintaxe, tipos e controle de fluxo", "Listas, dicionários e conjuntos", "Funções e orientação a objetos", "NumPy", "pandas: limpeza, agrupamento e junção", "Matplotlib, Seaborn e scikit-learn"],
+  },
+  {
+    nome: "Linguagem R",
+    selo: "Novo",
+    topicos: ["Sintaxe, vetores e fatores", "Matrizes, listas e data frames", "Família apply e agregação", "Tidyverse: dplyr, pipe e tidyr", "Gráficos com R base e ggplot2", "Estatística e modelos"],
+  },
+  {
+    nome: "Versionamento de Código com Git",
+    selo: "Novo",
+    topicos: ["As três áreas e os estados do arquivo", "Branches e repositórios remotos", "Merge, rebase e cherry-pick", "Stash, reset, restore e revert", "Tags, GitFlow e hooks", "GitHub e GitLab"],
+  },
+  {
+    nome: "Segurança da Informação Aplicada a Dados e IA",
+    selo: "Novo",
+    topicos: ["Pilares da segurança da informação", "Classificação da informação", "Privacidade e controle de acesso", "Criptografia, hash e certificado digital", "Phishing e engenharia social", "Segurança dos dados usados por IA"],
+  },
+];
+
+const bonus: Modulo[] = [
+  {
+    nome: "LGPD",
+    topicos: ["Fundamentos e princípios da LGPD", "Dados pessoais e dados sensíveis", "Bases legais para tratamento", "Direitos do titular", "Agentes de tratamento (controlador e operador)", "ANPD"],
+  },
+  {
+    nome: "Sigilo Fiscal e Bancário",
+    selo: "Ampliado",
+    topicos: ["Fiscalização tributária no CTN", "Sigilo fiscal (art. 198 do CTN) e exceções", "Transferência de sigilo", "Compartilhamento de informações fiscais (Tema 990)", "Sigilo bancário (LC 105/2001)", "Decreto 3.724/2001"],
+  },
+];
+
+// Guia Bônus Receita Federal: o que entrou no curso para cobrir os tópicos
+// do conteúdo programático da RFB (análise de 02/12/2026).
 const aulasReceita = [
-  { nome: "Versionamento de código com Git", topico: "tópico 6" },
-  { nome: "Linguagem R", topico: "tópico 7.3" },
+  { nome: "Bancos de dados não relacionais", topico: "tópicos 8.2 e 8.5" },
   { nome: "Visualização de dados: Microsoft Fabric, Python, R e JavaScript", topico: "tópico 3" },
+  { nome: "Linguagem R", topico: "tópico 7.3" },
+  { nome: "Versionamento de código com Git", topico: "tópico 6" },
   { nome: "IA generativa, LLMs e processamento de linguagem natural", topico: "tópicos 13 e 15" },
   { nome: "Segurança da informação aplicada a dados e IA", topico: "tópicos 16 a 19" },
 ];
 
-// Aulas que já existem no curso e vão ser ampliadas para a Receita.
+// Aulas que já existiam no curso e foram ampliadas para a Receita.
 const aulasAmpliadas = [
   {
     nome: "Big Data: computação em nuvem e plataformas para Big Data",
     topico: "tópicos 9 e 10",
   },
   {
-    nome: "Governança de Dados: ética e governança de IA e Portaria RFB nº 647/2026",
-    topico: "tópico 14",
+    nome: "Governança de Dados: qualidade, ética e governança de IA e Portaria RFB nº 647/2026",
+    topico: "tópicos 4, 5 e 14",
   },
 ];
 
@@ -148,775 +241,87 @@ const faqs = [
         <h2
           style="font-size:clamp(28px,4.6vw,44px);line-height:1.06;letter-spacing:-0.025em;font-weight:800;margin:0 0 16px"
         >
-          9 módulos completos, do banco de dados ao machine learning.
+          16 módulos completos, do banco de dados à IA generativa.
         </h2>
         <p
           style="font-size:18px;line-height:1.6;color:#5A5A66;margin:0;max-width:600px"
         >
           Cada aula traz um resumo em PDF esquematizado e simplificado +
           cadernos de questões do TEC Concursos para treinar e aprofundar. Você
-          ainda recebe 3 módulos bônus (LGPD, Sigilo Fiscal e Python) e o novo
+          ainda recebe 2 módulos bônus (LGPD e Sigilo Fiscal e Bancário) e o
           Guia Bônus Receita Federal.
         </p>
       </div>
       <div
         style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px"
       >
-        <div
-          class="mod"
-          style="border:1px solid #ECEAF6;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px"
-          >
-            <span
-              style="flex:none;width:30px;height:30px;border-radius:8px;background:#F0EDFA;color:#5800FF;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center"
-              >01</span
+        {
+          modulos.map((m, i) => (
+            <div
+              class="mod"
+              style={`border:${m.selo ? "1.5px solid #C9B8F0" : "1px solid #ECEAF6"};border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff`}
             >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0"
-            >
-              Banco de Dados
-            </h3>
-          </div>
-          <ul
-            style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-          >
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Fundamentos de Banco de Dados
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Índices
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Views
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Procedures
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Bancos relacionais e não relacionais
-            </li>
-          </ul>
-        </div>
+              <div
+                class="mod-head"
+                style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap"
+              >
+                <span style="flex:none;width:30px;height:30px;border-radius:8px;background:#F0EDFA;color:#5800FF;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0">
+                  {m.nome}
+                </h3>
+                {m.selo && (
+                  <span style="flex:none;background:#72FFFF;color:#1E0A52;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase">
+                    {m.selo}
+                  </span>
+                )}
+              </div>
+              <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px">
+                {m.topicos.map((t) => (
+                  <li style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45">
+                  <span style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px" />
+                  {t}
+                </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
 
-        <div
-          class="mod"
-          style="border:1px solid #ECEAF6;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px"
-          >
-            <span
-              style="flex:none;width:30px;height:30px;border-radius:8px;background:#F0EDFA;color:#5800FF;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center"
-              >02</span
-            >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0"
-            >
-              SQL
-            </h3>
-          </div>
-          <ul
-            style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-          >
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Comando Select
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Comandos de Definição
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Comandos de Manipulação
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Comandos de Controle
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Comandos de Transação
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Agrupamento
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Relacionamentos
-            </li>
-          </ul>
-        </div>
-
-        <div
-          class="mod"
-          style="border:1px solid #ECEAF6;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px"
-          >
-            <span
-              style="flex:none;width:30px;height:30px;border-radius:8px;background:#F0EDFA;color:#5800FF;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center"
-              >03</span
-            >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0"
-            >
-              Mineração de Dados
-            </h3>
-          </div>
-          <ul
-            style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-          >
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>KDD
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Crisp-DM
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Técnicas descritivas e preditivas
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Classificação
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Regressão
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Associação
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Clusterização
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Mineração de Texto
-            </li>
-          </ul>
-        </div>
-
-        <div
-          class="mod"
-          style="border:1px solid #ECEAF6;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px"
-          >
-            <span
-              style="flex:none;width:30px;height:30px;border-radius:8px;background:#F0EDFA;color:#5800FF;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center"
-              >04</span
-            >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0"
-            >
-              Gestão da Informação
-            </h3>
-          </div>
-          <ul
-            style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-          >
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Dados, Informação e Conhecimento
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Dados Estruturados
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Dados Semiestruturados
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Dados Não Estruturados
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Dados Abertos
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Metadados
-            </li>
-          </ul>
-        </div>
-
-        <div
-          class="mod"
-          style="border:1px solid #ECEAF6;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px"
-          >
-            <span
-              style="flex:none;width:30px;height:30px;border-radius:8px;background:#F0EDFA;color:#5800FF;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center"
-              >05</span
-            >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0"
-            >
-              Modelagem Relacional
-            </h3>
-          </div>
-          <ul
-            style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-          >
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Etapas da Modelagem de Dados
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Arquitetura Três Esquemas
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Entidades
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Relacionamentos
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Cardinalidade
-            </li>
-          </ul>
-        </div>
-
-        <div
-          class="mod"
-          style="border:1px solid #ECEAF6;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px"
-          >
-            <span
-              style="flex:none;width:30px;height:30px;border-radius:8px;background:#F0EDFA;color:#5800FF;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center"
-              >06</span
-            >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0"
-            >
-              Modelagem Multidimensional e BI
-            </h3>
-          </div>
-          <ul
-            style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-          >
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Data Warehouse
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Data Mart
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>OLAP
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Business Intelligence
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Dashboards e Power BI
-            </li>
-          </ul>
-        </div>
-
-        <div
-          class="mod"
-          style="border:1px solid #ECEAF6;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px"
-          >
-            <span
-              style="flex:none;width:30px;height:30px;border-radius:8px;background:#F0EDFA;color:#5800FF;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center"
-              >07</span
-            >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0"
-            >
-              Big Data
-            </h3>
-          </div>
-          <ul
-            style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-          >
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Os Vs do Big Data
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Ferramentas de Big Data
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Data Lake
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Pipeline de Big Data
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>MapReduce
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Apache Spark
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Apache Hadoop
-            </li>
-          </ul>
-        </div>
-
-        <div
-          class="mod"
-          style="border:1px solid #ECEAF6;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px"
-          >
-            <span
-              style="flex:none;width:30px;height:30px;border-radius:8px;background:#F0EDFA;color:#5800FF;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center"
-              >08</span
-            >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0"
-            >
-              Governança de Dados
-            </h3>
-          </div>
-          <ul
-            style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-          >
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Framework DAMA-DMBOK
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Governança de TI
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Governança de Dados
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Equipe de Dados
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Ciclo de Vida de Dados
-            </li>
-          </ul>
-        </div>
-
-        <div
-          class="mod"
-          style="border:1px solid #ECEAF6;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px"
-          >
-            <span
-              style="flex:none;width:30px;height:30px;border-radius:8px;background:#F0EDFA;color:#5800FF;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center"
-              >09</span
-            >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0"
-            >
-              Machine Learning
-            </h3>
-          </div>
-          <ul
-            style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-          >
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Algoritmos Supervisionados
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Algoritmos Não Supervisionados
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Aprendizado por Reforço
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Deep Learning
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Etapas de Machine Learning
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Métricas de resultado
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Matriz de Confusão
-            </li>
-          </ul>
-        </div>
-
-        <div
-          class="mod"
-          style="border:1.5px solid #C9B8F0;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap"
-          >
-            <span
-              style="flex:none;background:#5800FF;color:#fff;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700"
-              >Bônus</span
-            >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0;color:#0B0B12"
-            >
-              LGPD
-            </h3>
-          </div>
-          <ul
-            style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-          >
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Fundamentos e princípios da LGPD
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Dados pessoais e dados sensíveis
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Bases legais para tratamento
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Direitos do titular
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Agentes de tratamento (controlador e operador)
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>ANPD
-            </li>
-          </ul>
-        </div>
-
-        <div
-          class="mod"
-          style="border:1.5px solid #C9B8F0;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap"
-          >
-            <span
-              style="flex:none;background:#5800FF;color:#fff;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700"
-              >Bônus</span
-            >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0;color:#0B0B12"
-            >
-              Sigilo Fiscal
-            </h3>
-          </div>
-          <ul
-            style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
-          >
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Sigilo fiscal no CTN (art. 198)
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Exceções ao sigilo fiscal
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Transferência de sigilo
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Compartilhamento de informações fiscais
-            </li>
-            <li
-              style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45"
-            >
-              <span
-                style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px"
-              ></span>Sigilo bancário (LC 105/2001)
-            </li>
-          </ul>
-        </div>
-
-        <div
-          class="mod"
-          style="border:1.5px solid #C9B8F0;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
-        >
-          <div
-            class="mod-head"
-            style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap"
-          >
-            <span
-              style="flex:none;background:#5800FF;color:#fff;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700"
-              >Bônus</span
-            >
-            <h3
-              style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0;color:#0B0B12"
-            >
-              Python
-            </h3>
-          </div>
-          <p
-            style="font-size:15px;line-height:1.55;color:#5A5A66;margin:0 0 14px"
-          >
-            Resumo completo e objetivo de Python focado em Análise de Dados para
-            concursos das áreas Fiscal, Controle e Policial.
-          </p>
-          <p style="font-size:15px;line-height:1.55;color:#5A5A66;margin:0">
-            Aprenda a sintaxe da linguagem e as principais bibliotecas cobradas
-            em provas de forma facilitada e com foco em questões.
-          </p>
-        </div>
+        {
+          bonus.map((m) => (
+            <div
+              class="mod"
+              style="border:1.5px solid #C9B8F0;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
+            >
+              <div
+                class="mod-head"
+                style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap"
+              >
+                <span style="flex:none;background:#5800FF;color:#fff;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700">
+                  Bônus
+                </span>
+                <h3 style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin:0;color:#0B0B12">
+                  {m.nome}
+                </h3>
+                {m.selo && (
+                  <span style="flex:none;background:#72FFFF;color:#1E0A52;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase">
+                    {m.selo}
+                  </span>
+                )}
+              </div>
+              <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px">
+                {m.topicos.map((t) => (
+                  <li style="display:flex;gap:11px;align-items:flex-start;font-size:15px;color:#5A5A66;line-height:1.45">
+                  <span style="flex:none;width:5px;height:5px;border-radius:999px;background:#5800FF;margin-top:8px" />
+                  {t}
+                </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
         <div
           class="mod"
           style="grid-column:1/-1;border:1.5px solid #5800FF;border-radius:16px;padding:clamp(24px,4vw,32px);background:#fff"
@@ -976,7 +381,7 @@ const faqs = [
               <div
                 style="font-size:13px;font-weight:700;color:#5800FF;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:12px"
               >
-                Aulas novas · em breve
+                Aulas novas · já no curso
               </div>
               <ul
                 style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
@@ -998,7 +403,7 @@ const faqs = [
               <div
                 style="font-size:13px;font-weight:700;color:#5800FF;letter-spacing:0.04em;text-transform:uppercase;margin:22px 0 12px"
               >
-                Aulas ampliadas · em breve
+                Aulas ampliadas · já no curso
               </div>
               <ul
                 style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px"
@@ -1201,7 +606,7 @@ const faqs = [
             style="display:flex;gap:14px;align-items:flex-start;font-size:17px;color:#3A3A44"
           >
             <span style="color:#5800FF;font-weight:800;flex:none">✓</span
-            >Material completo em PDF com 9 módulos + 3 bônus
+            >Material completo em PDF com 16 módulos + 2 bônus
           </li>
           <li
             style="display:flex;gap:14px;align-items:flex-start;font-size:17px;color:#3A3A44"
@@ -1452,7 +857,7 @@ const faqs = [
       <p
         style="font-size:clamp(17px,2.4vw,19px);line-height:1.6;color:#D8CEFF;margin:0 auto 36px;max-width:560px"
       >
-        9 módulos + 3 bônus esquematizados + cadernos de questões por R$97, com
+        16 módulos + 2 bônus esquematizados + cadernos de questões por R$97, com
         7 dias de garantia.
       </p>
       <a
