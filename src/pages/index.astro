@@ -17,23 +17,29 @@ const AULA_DEMO =
   "https://tifacilitada.miblify.com/aula-demonstrativa?utm_source=site&utm_medium=galeria&utm_campaign=aula-demonstrativa&utm_content=botao-pos-carrossel";
 
 const aulaImports = import.meta.glob<{ default: ImageMetadata }>(
-  "../assets/images/aulas/*.png",
+  "../assets/images/aulas/fluencia/*.png",
   { eager: true },
 );
 
 const captions = [
-  "Capa",
-  "Sumário",
-  "Mapa mental",
-  "Resumo esquematizado",
-  "SQL: comandos",
-  "Modelagem de dados",
-  "Big Data",
-  "Business Intelligence",
-  "Machine Learning",
-  "Questões comentadas",
-  "Caderno de questões",
-  "Revisão final",
+  "Gestão da Informação",
+  "Banco de Dados",
+  "Modelagem de Dados",
+  "Modelagem Multidimensional e BI",
+  "Bancos de Dados Não Relacionais",
+  "Visualização de Dados",
+  "Versionamento de Código com Git",
+  "Linguagem SQL",
+  "Linguagem R",
+  "Python",
+  "Big Data e Computação em Nuvem",
+  "Mineração de Dados",
+  "Machine Learning e Inteligência Artificial",
+  "IA Generativa e PLN",
+  "Governança de Dados e da IA",
+  "Segurança da Informação Aplicada a Dados e IA",
+  "Sigilo Fiscal e Bancário",
+  "Documentos Fiscais Eletrônicos e Auditoria",
 ];
 
 const totalAulas = Object.keys(aulaImports).length;
@@ -42,8 +48,8 @@ const gallery = Array.from({ length: totalAulas }, (_, i) => {
   const n = i + 1;
   return {
     id: `mat-${String(n).padStart(2, "0")}`,
-    src: aulaImports[`../assets/images/aulas/${n}.png`].default,
-    alt: captions[i] ? `Aula ${n} — ${captions[i]}` : `Página ${n} do material`,
+    src: aulaImports[`../assets/images/aulas/fluencia/${n}.png`].default,
+    alt: captions[i] ? `Página da aula de ${captions[i]}` : `Página ${n} do material`,
   };
 });
 
@@ -56,7 +62,7 @@ type Modulo = { nome: string; topicos: string[]; selo?: "Novo" | "Ampliado" };
 const modulos: Modulo[] = [
   {
     nome: "Banco de Dados",
-    topicos: ["Fundamentos de Banco de Dados", "Índices", "Views", "Procedures", "Bancos relacionais e não relacionais"],
+    topicos: ["SGBD, abstração e metadados", "Integridade e restrições", "Views", "Índices e plano de execução", "Transações, ACID e níveis de isolamento", "Triggers, replicação e roles"],
   },
   {
     nome: "Bancos de Dados Não Relacionais",
@@ -64,24 +70,24 @@ const modulos: Modulo[] = [
     topicos: ["NoSQL, sharding e replicação", "Teorema CAP, BASE e consistência", "Chave-valor e Redis", "Documentos e MongoDB", "Família de colunas: Cassandra e HBase", "Grafos, Neo4j e Cypher"],
   },
   {
-    nome: "SQL",
-    topicos: ["Comando Select", "Comandos de Definição", "Comandos de Manipulação", "Comandos de Controle", "Comandos de Transação", "Agrupamento", "Relacionamentos"],
+    nome: "Linguagem SQL",
+    topicos: ["DDL, DML, DQL, DCL e TCL", "SELECT, WHERE e ordenação", "GROUP BY e HAVING", "Junções", "Subconsultas, CTE e UNION", "Funções de janela", "Transações e stored procedures"],
   },
   {
     nome: "Mineração de Dados",
-    topicos: ["KDD", "Crisp-DM", "Técnicas descritivas e preditivas", "Classificação", "Regressão", "Associação", "Clusterização", "Mineração de Texto"],
+    topicos: ["KDD e CRISP-DM", "Pré-processamento dos dados", "Classificação e regressão", "Agrupamento", "Regras de associação: suporte, confiança e lift", "Detecção de anomalias", "Mineração de texto e de processos"],
   },
   {
     nome: "Gestão da Informação",
-    topicos: ["Dados, Informação e Conhecimento", "Dados Estruturados", "Dados Semiestruturados", "Dados Não Estruturados", "Dados Abertos", "Metadados"],
+    topicos: ["Dado, informação, conhecimento e sabedoria", "Dados estruturados, semiestruturados e não estruturados", "Dados abertos", "Data profiling", "Dimensões da qualidade de dados", "Ciclo de vida dos dados"],
   },
   {
-    nome: "Modelagem Relacional",
-    topicos: ["Etapas da Modelagem de Dados", "Arquitetura Três Esquemas", "Entidades", "Relacionamentos", "Cardinalidade"],
+    nome: "Modelagem de Dados",
+    topicos: ["Modelos conceitual, lógico e físico", "MER: entidades, atributos e cardinalidade", "Entidade fraca, associativa e especialização", "Notações: Chen, pé de galinha e IDEF1X", "Modelo relacional, chaves e integridade", "Do MER às tabelas"],
   },
   {
     nome: "Modelagem Multidimensional e BI",
-    topicos: ["Data Warehouse", "Data Mart", "OLAP", "Business Intelligence", "Dashboards e Power BI"],
+    topicos: ["Business intelligence e os tipos de análise", "Data warehouse e data mart", "Fato, dimensões, estrela e floco de neve", "Slowly changing dimensions", "ETL e ELT", "OLTP, OLAP e as operações do cubo"],
   },
   {
     nome: "Visualização de Dados",
@@ -99,8 +105,8 @@ const modulos: Modulo[] = [
     topicos: ["Framework DAMA-DMBOK", "Políticas, metadados, catálogo e linhagem", "Papéis e modelos de governança", "Qualidade de dados", "Transparência, vieses e supervisão humana", "Política de IA da Receita Federal (Portaria RFB nº 647/2026)"],
   },
   {
-    nome: "Machine Learning",
-    topicos: ["Algoritmos Supervisionados", "Algoritmos Não Supervisionados", "Aprendizado por Reforço", "Deep Learning", "Etapas de Machine Learning", "Métricas de resultado", "Matriz de Confusão"],
+    nome: "Machine Learning e Inteligência Artificial",
+    topicos: ["IA, agentes e tipos de aprendizado", "Preparação dos dados e overfitting", "Classificação, regressão e agrupamento", "Regras de associação e anomalias", "Métricas e matriz de confusão", "Redes neurais, deep learning, CNN e RNN", "MLOps e viés algorítmico"],
   },
   {
     nome: "IA Generativa e PLN",

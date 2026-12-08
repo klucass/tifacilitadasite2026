@@ -10,7 +10,7 @@ const CHECKOUT = "https://tifacilitada.miblify.com/sefaz-alagoas";
 const DEMO = "https://tifacilitada.miblify.com/demo-alagoas";
 
 const aulaImports = import.meta.glob<{ default: ImageMetadata }>(
-  "../assets/images/aulas/*.png",
+  "../assets/images/aulas/sefaz/*.png",
   { eager: true },
 );
 
@@ -20,7 +20,7 @@ const gallery = Array.from({ length: totalAulas }, (_, i) => {
   const n = i + 1;
   return {
     id: `sefaz-mat-${String(n).padStart(2, "0")}`,
-    src: aulaImports[`../assets/images/aulas/${n}.png`].default,
+    src: aulaImports[`../assets/images/aulas/sefaz/${n}.png`].default,
     alt: `Página ${n} do material de TI para a SEFAZ-AL`,
   };
 });
