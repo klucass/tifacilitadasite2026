@@ -1,0 +1,84 @@
+---
+/**
+ * Depoimentos de alunos. Os textos são os que os alunos escreveram, sem
+ * edição; `grifo` só marca o trecho que aparece destacado e precisa ser uma
+ * parte exata do texto.
+ */
+type Depoimento = { nome: string; selo: string; texto: string; grifo: string };
+
+const depoimentos: Depoimento[] = [
+  {
+    nome: "Junior",
+    selo: "Aprovado Sefaz CE",
+    texto:
+      "Estou usando os resumos, gostei bastante. É um material enxuto e direto ao ponto, aborda o que mais interessa para a prova. Os esquemas visuais ajudam na memorização, os destaques e resumos dos tópicos otimizam o tempo e os links para as questões encerram cada assunto com chave de ouro. Parabéns pelo material, com certeza recomendo!",
+    grifo: "os links para as questões encerram cada assunto com chave de ouro",
+  },
+  {
+    nome: "Ana Carvalho",
+    selo: "Aprovada Sefaz CE",
+    texto:
+      "O material está super completo, muito bom mesmo… até javascript, eu não tinha nenhum material teórico sobre até agora, vai me ajudar demais.",
+    grifo: "O material está super completo",
+  },
+  {
+    nome: "Renata L",
+    selo: "@concurseira.rl",
+    texto:
+      "Está me ajudando muito, vem com os principais pontos que cai, já fiz muitas questões no TEC então sei que ele vem só com o que cai, é um material enxuto, com linguagem simples de fácil entendimento, ainda tem o resumo do resumo que ajuda muito na véspera de prova, pra quem não é da área de TI e tem pouco tempo para materiais, recomendo muito",
+    grifo: "já fiz muitas questões no TEC então sei que ele vem só com o que cai",
+  },
+];
+
+const partes = (d: Depoimento) => {
+  const i = d.texto.indexOf(d.grifo);
+  if (i < 0) return { antes: d.texto, grifo: "", depois: "" };
+  return {
+    antes: d.texto.slice(0, i),
+    grifo: d.grifo,
+    depois: d.texto.slice(i + d.grifo.length),
+  };
+};
+---
+
+<section id="depoimentos" style="background:#fff;border-top:1px solid #ECEAF6">
+  <div
+    style="max-width:1180px;margin:0 auto;padding:clamp(64px,9vw,104px) clamp(20px,5vw,28px)"
+  >
+    <div style="max-width:720px;margin-bottom:clamp(36px,5vw,48px)">
+      <span
+        style="display:inline-flex;align-items:center;background:#F0EDFA;color:#5800FF;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;margin-bottom:18px"
+        >Depoimentos de alunos</span
+      >
+      <h2
+        style="font-size:clamp(28px,4.6vw,44px);line-height:1.06;letter-spacing:-0.025em;font-weight:800;margin:0;text-wrap:balance"
+      >
+        Quem estudou pelo material conta como foi.
+      </h2>
+    </div>
+    <div
+      style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;align-items:start"
+    >
+      {
+        depoimentos.map((d) => {
+          const p = partes(d);
+          return (
+            <figure style="margin:0;background:#F6F4FC;border:1px solid #ECEAF6;border-radius:18px;padding:clamp(24px,3vw,32px);display:flex;flex-direction:column;gap:22px">
+              <blockquote style="margin:0;font-size:16px;line-height:1.65;color:#3A3A44">
+                “{p.antes}{p.grifo && <span class="grifo" style="background:#72FFFF;color:#0B0B12;font-weight:600;padding:1px 4px;border-radius:4px">{p.grifo}</span>}{p.depois}”
+              </blockquote>
+              <figcaption style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:18px;border-top:1px solid #E2DDF3">
+                <span style="font-size:16px;font-weight:700;color:#0B0B12">
+                  {d.nome}
+                </span>
+                <span style="background:#fff;border:1px solid #C9B8F0;color:#5800FF;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700">
+                  {d.selo}
+                </span>
+              </figcaption>
+            </figure>
+          );
+        })
+      }
+    </div>
+  </div>
+</section>

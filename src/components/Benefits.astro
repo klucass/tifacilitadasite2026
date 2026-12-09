@@ -1,77 +1,157 @@
 ---
+/**
+ * Diferenciais do material. Cada afirmação vem com um recorte de página real
+ * ao lado (src/assets/images/diferenciais), para a prova ficar junto da
+ * promessa em vez de só na galeria lá embaixo.
+ */
+import { Image } from "astro:assets";
+import imgQuestoes from "../assets/images/diferenciais/questoes.png";
+import imgEsquemas from "../assets/images/diferenciais/esquemas.png";
+import imgClean from "../assets/images/diferenciais/clean.png";
+import imgSimples from "../assets/images/diferenciais/simples.png";
+import imgObjetivo from "../assets/images/diferenciais/objetivo.png";
 
+const treino = [
+  {
+    titulo: "Questões no corpo da aula",
+    texto: "logo depois do tópico, os links das questões que cobram aquele ponto. Você treina com a teoria ainda fresca.",
+  },
+  {
+    titulo: "Cadernos do TEC Concursos",
+    texto: "cada aula traz cadernos de questões para treinar o assunto inteiro e medir o seu desempenho.",
+  },
+  {
+    titulo: "Pegadinhas apontadas",
+    texto: "os quadros “Olho na pegadinha” mostram onde a banca costuma inverter o conceito.",
+  },
+];
+
+const cards = [
+  {
+    img: imgEsquemas,
+    alt: "Trecho da aula de Banco de Dados com o mapa mental das propriedades ACID",
+    titulo: "Esquemas didáticos",
+    chamada: "O assunto organizado para você lembrar na prova",
+    texto: "Mapas mentais, fluxogramas, tabelas comparativas e quadros “Decore” deixam a revisão rápida.",
+  },
+  {
+    img: imgClean,
+    alt: "Trecho da aula de Modelagem Multidimensional com o diagrama de tabela fato e dimensões",
+    titulo: "Visual clean",
+    chamada: "Página limpa, que não cansa a leitura",
+    texto: "Bastante respiro, cores com função e um assunto por vez. Fica bom no celular, no tablet e no papel.",
+  },
+  {
+    img: imgSimples,
+    alt: "Trecho da aula que explica transação com o exemplo de uma transferência bancária",
+    titulo: "Linguagem simples",
+    chamada: "Explicado sem jargão, com exemplo do dia a dia",
+    texto: "Cada conceito vem com um exemplo concreto. Você não precisa ser de TI para entender.",
+  },
+  {
+    img: imgObjetivo,
+    alt: "Trecho de aula com a tabela de pegadinhas e o que está errado em cada uma",
+    titulo: "Objetividade",
+    chamada: "Direto ao que cai, sem enrolação",
+    texto: "Conteúdo filtrado a partir de editais e provas recentes das áreas Fiscal e de Controle.",
+  },
+];
 ---
 
 <section
+  id="diferenciais"
   style="max-width:1180px;margin:0 auto;padding:clamp(64px,9vw,104px) clamp(20px,5vw,28px)"
 >
-  <div style="max-width:680px;margin-bottom:clamp(36px,5vw,48px)">
+  <div style="max-width:720px;margin-bottom:clamp(36px,5vw,48px)">
     <span
       style="display:inline-flex;align-items:center;background:#F0EDFA;color:#5800FF;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;margin-bottom:18px"
       >Por que funciona</span
     >
     <h2
-      style="font-size:clamp(28px,4.6vw,44px);line-height:1.06;letter-spacing:-0.025em;font-weight:800;margin:0"
+      style="font-size:clamp(28px,4.6vw,44px);line-height:1.06;letter-spacing:-0.025em;font-weight:800;margin:0 0 16px;text-wrap:balance"
     >
-      Estudo objetivo, direcionado ao que realmente cai em prova.
+      Feito para você entender rápido e acertar a questão.
     </h2>
+    <p
+      style="font-size:18px;line-height:1.6;color:#5A5A66;margin:0;max-width:600px"
+    >
+      Os recortes abaixo são páginas reais do material. Veja o que muda no seu
+      estudo.
+    </p>
   </div>
+
+  <!-- Destaque: o treino dentro da aula -->
   <div
-    style="display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));gap:1px;background:#C9B8F0;border:1px solid #C9B8F0;border-radius:18px;overflow:hidden"
+    style="display:flex;flex-wrap:wrap;align-items:center;gap:clamp(28px,5vw,48px);background:#F6F4FC;border:1px solid #C9B8F0;border-radius:22px;padding:clamp(24px,4vw,44px);margin-bottom:20px"
   >
-    <div
-      style="background:#F6F4FC;padding:clamp(28px,4vw,38px) clamp(24px,3vw,32px)"
-    >
+    <div style="flex:1 1 340px;min-width:0">
       <div
-        style="font-size:15px;color:#5800FF;font-weight:700;margin-bottom:22px"
+        style="font-size:13px;font-weight:700;color:#5800FF;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:12px"
       >
-        01
+        Treino dentro da aula
       </div>
       <h3
-        style="font-size:20px;font-weight:700;letter-spacing:-0.01em;margin:0 0 10px"
+        style="font-size:clamp(24px,3.4vw,32px);line-height:1.12;letter-spacing:-0.02em;font-weight:800;margin:0 0 22px;text-wrap:balance"
       >
-        Só o que cai
+        Leu o tópico, já resolve questão de prova.
       </h3>
-      <p style="font-size:16px;line-height:1.6;color:#5A5A66;margin:0">
-        Conteúdo filtrado a partir de editais e provas recentes da área fiscal e
-        de controle. Sem enrolação.
-      </p>
+      <ul
+        style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px"
+      >
+        {
+          treino.map((t) => (
+            <li style="display:flex;gap:14px;align-items:flex-start;font-size:16px;color:#5A5A66;line-height:1.55">
+              <span style="color:#5800FF;font-weight:800;flex:none">✓</span>
+              <span>
+                <strong style="color:#0B0B12">{t.titulo}:</strong> {t.texto}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
     </div>
-    <div
-      style="background:#F6F4FC;padding:clamp(28px,4vw,38px) clamp(24px,3vw,32px)"
-    >
-      <div
-        style="font-size:15px;color:#5800FF;font-weight:700;margin-bottom:22px"
-      >
-        02
-      </div>
-      <h3
-        style="font-size:20px;font-weight:700;letter-spacing:-0.01em;margin:0 0 10px"
-      >
-        Esquematizado
-      </h3>
-      <p style="font-size:16px;line-height:1.6;color:#5A5A66;margin:0">
-        Resumo visual, com fluxogramas e organização inteligente para você
-        absorver o máximo em pouco tempo.
-      </p>
+    <div style="flex:1 1 360px;min-width:0">
+      <Image
+        src={imgQuestoes}
+        alt="Trecho da aula de SQL com o quadro Olho na pegadinha e, logo abaixo, o bloco Veja estas questões com três links"
+        loading="lazy"
+        widths={[400, 600, 900, 1190]}
+        sizes="(max-width: 800px) 88vw, 520px"
+        style="display:block;width:100%;height:auto;border-radius:14px;border:1px solid #ECEAF6;background:#fff;box-shadow:0 18px 48px rgba(88,0,255,0.10)"
+      />
     </div>
-    <div
-      style="background:#F6F4FC;padding:clamp(28px,4vw,38px) clamp(24px,3vw,32px)"
-    >
-      <div
-        style="font-size:15px;color:#5800FF;font-weight:700;margin-bottom:22px"
-      >
-        03
-      </div>
-      <h3
-        style="font-size:20px;font-weight:700;letter-spacing:-0.01em;margin:0 0 10px"
-      >
-        Cadernos do TEC
-      </h3>
-      <p style="font-size:16px;line-height:1.6;color:#5A5A66;margin:0">
-        Aluas com cadernos de questões para você treinar e se preparar para o
-        concurso.
-      </p>
-    </div>
+  </div>
+
+  <!-- Os outros quatro diferenciais, cada um com a sua página de prova -->
+  <div
+    style="display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));gap:20px"
+  >
+    {
+      cards.map((c) => (
+        <div style="background:#fff;border:1px solid #ECEAF6;border-radius:18px;overflow:hidden;display:flex;flex-direction:column">
+          <div style="background:#F6F4FC;padding:12px 12px 0">
+            <Image
+              src={c.img}
+              alt={c.alt}
+              loading="lazy"
+              widths={[300, 450, 600, 900]}
+              sizes="(max-width: 600px) 88vw, 280px"
+              style="display:block;width:100%;height:auto;border-radius:8px 8px 0 0;background:#fff"
+            />
+          </div>
+          <div style="padding:22px 22px 26px;border-top:1px solid #ECEAF6">
+            <div style="font-size:13px;font-weight:700;color:#5800FF;margin-bottom:8px">
+              {c.titulo}
+            </div>
+            <h3 style="font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-0.01em;margin:0 0 10px">
+              {c.chamada}
+            </h3>
+            <p style="font-size:15px;line-height:1.6;color:#5A5A66;margin:0">
+              {c.texto}
+            </p>
+          </div>
+        </div>
+      ))
+    }
   </div>
 </section>
