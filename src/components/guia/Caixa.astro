@@ -1,0 +1,15 @@
+---
+interface Props {
+  titulo?: string;
+  /** Linha pequena acima do título. */
+  rotulo?: string;
+  cor?: 'lilas' | 'menta' | 'ambar' | 'coral' | 'cinza' | 'branca';
+}
+const { titulo, rotulo, cor = 'lilas' } = Astro.props;
+---
+
+<div class:list={['caixa', `caixa--${cor}`]}>
+  {rotulo && <span class="caixa__rotulo">{rotulo}</span>}
+  {titulo && <span class="caixa__titulo">{titulo}</span>}
+  <slot />
+</div>

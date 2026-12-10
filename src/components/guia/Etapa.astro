@@ -1,0 +1,9 @@
+---
+interface Props { titulo: string }
+const { titulo } = Astro.props;
+---
+
+<li class="etapa">
+  <span class="etapa__titulo">{titulo}</span>
+  <slot />
+</li>

@@ -1,0 +1,8 @@
+---
+/* O fecho de um capítulo: o que fica dele, em poucas linhas. */
+import Nota from './Nota.astro';
+interface Props { titulo?: string; rotulo?: string }
+const { titulo, rotulo = 'Para guardar' } = Astro.props;
+---
+
+<Nota tipo="guardar" rotulo={rotulo} titulo={titulo}><slot /></Nota>

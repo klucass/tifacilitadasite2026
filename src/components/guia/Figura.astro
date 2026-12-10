@@ -1,0 +1,10 @@
+---
+/* Moldura de um diagrama feito sob medida, com legenda. */
+interface Props { legenda?: string }
+const { legenda } = Astro.props;
+---
+
+<figure class="figura">
+  <div class="figura__quadro"><slot /></div>
+  {legenda && <figcaption>{legenda}</figcaption>}
+</figure>

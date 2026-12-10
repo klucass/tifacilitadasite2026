@@ -1,0 +1,8 @@
+---
+/* O erro comum de quem aplica o conceito pela primeira vez. */
+import Nota from './Nota.astro';
+interface Props { titulo?: string; rotulo?: string }
+const { titulo, rotulo = 'Cuidado' } = Astro.props;
+---
+
+<Nota tipo="cuidado" rotulo={rotulo} titulo={titulo}><slot /></Nota>

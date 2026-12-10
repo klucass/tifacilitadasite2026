@@ -1,0 +1,22 @@
+---
+/* Bloco de destaque dos guias. Os quatro tipos têm componente próprio
+   (Conceito, VidaReal, Cuidado, ParaGuardar); este aqui é a base deles. */
+interface Props {
+  tipo?: 'conceito' | 'vida-real' | 'cuidado' | 'guardar';
+  rotulo: string;
+  titulo?: string;
+  /** Termo original, mostrado menor ao lado do título. */
+  original?: string;
+}
+const { tipo = 'conceito', rotulo, titulo, original } = Astro.props;
+---
+
+<aside class:list={['nota', `nota--${tipo}`]}>
+  <span class="nota__rotulo">{rotulo}</span>
+  {titulo && (
+    <span class="nota__titulo">
+      {titulo}{original && <Fragment>{' '}<small>({original})</small></Fragment>}
+    </span>
+  )}
+  <div class="nota__corpo"><slot /></div>
+</aside>

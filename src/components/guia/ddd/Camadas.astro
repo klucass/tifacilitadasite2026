@@ -1,0 +1,146 @@
+---
+/* As camadas vistas de cima: o domínio no centro, e tudo o que é tecnologia
+   do lado de fora, ligado por portas e adaptadores. */
+---
+
+<div class="cam">
+  <div class="cam__anel cam__anel--infra">
+    <span class="cam__nome">Infraestrutura <small>adaptadores</small></span>
+    <ul class="cam__fichas">
+      <li>Tela e API</li>
+      <li>Banco de dados</li>
+      <li>Gateway de pagamento</li>
+      <li>Envio de e-mail</li>
+    </ul>
+
+    <div class="cam__anel cam__anel--app">
+      <span class="cam__nome">Aplicação <small>casos de uso</small></span>
+      <ul class="cam__fichas">
+        <li>FecharPedido</li>
+        <li>PausarPlano</li>
+      </ul>
+
+      <div class="cam__anel cam__anel--dominio">
+        <span class="cam__nome">Domínio <small>as regras do negócio</small></span>
+        <ul class="cam__fichas">
+          <li>Pedido</li>
+          <li>Plano</li>
+          <li>Dinheiro</li>
+          <li>CalculadoraDeFrete</li>
+        </ul>
+        <p class="cam__portas">
+          <strong>Portas:</strong> RepositorioDePedidos, CobradorDePagamentos
+        </p>
+      </div>
+    </div>
+  </div>
+  <p class="cam__regra"><span></span>As dependências apontam para dentro: o domínio não conhece ninguém.</p>
+</div>
+
+<style>
+  .cam {
+    max-width: 480px;
+    margin: 0 auto;
+    font-family: var(--g-sans);
+    color: var(--g-texto);
+  }
+  .cam ul {
+    list-style: none;
+    margin: 0 0 10px;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cam li {
+    margin: 0;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    font-size: 12.5px;
+    line-height: 1.3;
+    font-weight: 600;
+    color: var(--g-texto);
+  }
+  .cam__anel {
+    padding: 12px 12px 12px;
+    border-radius: 18px;
+  }
+  .cam__anel--infra {
+    background: var(--g-cinza-100);
+    border: 1.5px solid #dcd9e6;
+  }
+  .cam__anel--app {
+    background: var(--g-lilas-200);
+    border: 1.5px solid var(--g-lilas-400);
+  }
+  .cam__anel--dominio {
+    background: var(--g-roxo);
+    border: 1.5px solid var(--g-roxo);
+    color: #fff;
+  }
+  .cam__nome {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--g-tinta);
+  }
+  .cam__nome small {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--g-suave);
+  }
+  .cam__anel--dominio .cam__nome,
+  .cam__anel--dominio .cam__nome small {
+    color: #fff;
+  }
+  .cam__anel--dominio .cam__nome small {
+    opacity: 0.85;
+  }
+  .cam__anel--dominio li {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+  .cam__portas {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #fff;
+    overflow-wrap: anywhere;
+  }
+  .cam__portas strong {
+    color: #fff;
+  }
+  .cam__regra {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 4px 0;
+    font-size: 13.5px;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--g-tinta);
+  }
+  /* Seta para dentro, desenhada com borda. */
+  .cam__regra span {
+    flex: none;
+    width: 26px;
+    height: 2px;
+    background: var(--g-roxo);
+    position: relative;
+  }
+  .cam__regra span::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    top: -5px;
+    border: 6px solid transparent;
+    border-left: 8px solid var(--g-roxo);
+    border-right: 0;
+  }
+</style>

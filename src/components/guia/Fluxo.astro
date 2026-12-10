@@ -1,0 +1,8 @@
+---
+/* Sequência numerada de <Etapa>, sempre na vertical. `cor="coral"` serve à
+   sequência de um problema (a cadeia de um erro, por exemplo). */
+interface Props { cor?: 'lilas' | 'coral' }
+const { cor = 'lilas' } = Astro.props;
+---
+
+<ol class:list={['fluxo', `fluxo--${cor}`]}><slot /></ol>

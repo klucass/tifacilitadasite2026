@@ -1,0 +1,132 @@
+---
+/* Um evento de domínio: Pagamentos publica o fato e não sabe quem escuta. */
+const ouvintes = [
+  ['Cozinha', 'põe o pedido na fila de preparo'],
+  ['Entregas', 'reserva a janela de entrega'],
+  ['Fiscal', 'emite a nota'],
+  ['Fidelidade', 'soma os pontos'],
+  ['Avisos', 'manda o e-mail de confirmação'],
+];
+---
+
+<div class="ev">
+  <div class="ev__origem">
+    <strong>Pagamentos</strong>
+    <small>confirma o pagamento e publica o fato</small>
+  </div>
+  <div class="ev__fio"></div>
+  <div class="ev__evento">
+    <span>evento de domínio</span>
+    <strong>PedidoPago</strong>
+    <small>pedido 4812 · R$ 96,00 · 11/12 às 09h14</small>
+  </div>
+  <div class="ev__fio"></div>
+  <ul class="ev__ouvintes" aria-label="Quem reage ao evento">
+    {ouvintes.map(([quem, faz]) => (
+      <li><strong>{quem}</strong> {faz}</li>
+    ))}
+  </ul>
+  <p class="ev__nota">Cada um reage no seu tempo. Se o e-mail cair, o resto segue.</p>
+</div>
+
+<style>
+  .ev {
+    max-width: 420px;
+    margin: 0 auto;
+    font-family: var(--g-sans);
+    font-size: 14.5px;
+    line-height: 1.4;
+    color: var(--g-texto);
+    text-align: center;
+  }
+  .ev__origem {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--g-lilas-100);
+    border: 1.5px solid var(--g-lilas-400);
+  }
+  .ev__origem strong,
+  .ev__evento strong {
+    display: block;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--g-tinta);
+  }
+  .ev small {
+    display: block;
+    font-size: 12.5px;
+    color: var(--g-suave);
+  }
+  /* Haste com ponta para baixo, desenhada por borda. */
+  .ev__fio {
+    position: relative;
+    height: 30px;
+  }
+  .ev__fio::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 3px;
+    bottom: 9px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--g-lilas-400);
+  }
+  .ev__fio::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 3px;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-top: 8px solid var(--g-lilas-400);
+    border-bottom: 0;
+  }
+  .ev__evento {
+    display: inline-block;
+    padding: 10px 20px 12px;
+    border-radius: 12px;
+    background: #ffb86b;
+    box-shadow: 0 3px 0 #e89a47;
+  }
+  .ev__evento span {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b3a00;
+  }
+  .ev__evento strong {
+    font-family: var(--g-mono);
+    font-size: 17px;
+  }
+  .ev__evento small {
+    color: #5a3200;
+  }
+  .ev__ouvintes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 7px;
+    text-align: left;
+  }
+  .ev__ouvintes li {
+    margin: 0;
+    padding: 9px 13px;
+    border-radius: 10px;
+    background: var(--g-menta-100);
+    font-size: 14px;
+  }
+  .ev__ouvintes strong {
+    font-weight: 800;
+    color: var(--g-menta-tinta);
+  }
+  .ev__nota {
+    margin: 12px 0 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--g-tinta);
+  }
+</style>

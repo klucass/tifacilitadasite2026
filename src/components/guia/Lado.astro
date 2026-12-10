@@ -1,0 +1,12 @@
+---
+interface Props {
+  titulo: string;
+  tipo?: 'negativo' | 'positivo' | 'lilas' | 'neutro';
+}
+const { titulo, tipo = 'neutro' } = Astro.props;
+---
+
+<div class:list={['comparativo__lado', `comparativo__lado--${tipo}`]}>
+  <span class="comparativo__titulo">{titulo}</span>
+  <slot />
+</div>

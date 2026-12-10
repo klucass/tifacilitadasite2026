@@ -1,0 +1,9 @@
+---
+/* A definição do conceito, depois que a história já mostrou o problema.
+   `termo` é o nome em português e `original`, o nome em inglês. */
+import Nota from './Nota.astro';
+interface Props { termo: string; original?: string; rotulo?: string }
+const { termo, original, rotulo = 'Conceito' } = Astro.props;
+---
+
+<Nota tipo="conceito" rotulo={rotulo} titulo={termo} original={original}><slot /></Nota>

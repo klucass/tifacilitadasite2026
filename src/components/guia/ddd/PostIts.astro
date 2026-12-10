@@ -1,0 +1,149 @@
+---
+/* Um trecho da parede de Event Storming da Marmitaria. As cores seguem a
+   convenção da técnica, por isso fogem da paleta do resto do guia. */
+const papeis: [string, string, string][] = [
+  ['ator', 'Quem faz', 'Cliente'],
+  ['comando', 'Comando', 'Fechar pedido'],
+  ['agregado', 'Agregado', 'Pedido'],
+  ['evento', 'Evento', 'Pedido fechado'],
+  ['politica', 'Política', 'Sempre que um pedido fecha, cobrar'],
+  ['externo', 'Sistema externo', 'Gateway de pagamento'],
+  ['evento', 'Evento', 'Pagamento aprovado'],
+  ['duvida', 'Ponto de dúvida', 'E se a cozinha já estiver lotada?'],
+  ['evento', 'Evento', 'Corte da cozinha encerrado'],
+];
+const legenda: [string, string][] = [
+  ['evento', 'Evento: um fato que já aconteceu'],
+  ['comando', 'Comando: o pedido que provoca o fato'],
+  ['ator', 'Ator: quem dá o comando'],
+  ['agregado', 'Agregado: quem decide'],
+  ['politica', 'Política: a regra do “sempre que”'],
+  ['externo', 'Sistema externo'],
+  ['duvida', 'Ponto de dúvida ou conflito'],
+];
+---
+
+<div class="pi">
+  <ol class="pi__parede" aria-label="Linha do tempo de post-its">
+    {papeis.map(([tipo, rotulo, texto]) => (
+      <li class={`pi__papel pi__papel--${tipo}`}>
+        <span>{rotulo}</span>
+        {texto}
+      </li>
+    ))}
+  </ol>
+  <ul class="pi__legenda">
+    {legenda.map(([tipo, texto]) => (
+      <li><i class={`pi__cor pi__papel--${tipo}`}></i>{texto}</li>
+    ))}
+  </ul>
+</div>
+
+<style>
+  .pi {
+    font-family: var(--g-sans);
+    color: var(--g-tinta);
+  }
+  .pi ol,
+  .pi ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pi li {
+    margin: 0;
+  }
+  .pi__parede {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 14px;
+    border-radius: 16px;
+    background: #f6f5f1;
+    border: 1px solid #e8e6dd;
+  }
+  .pi__papel {
+    min-width: 0;
+    aspect-ratio: 1 / 0.92;
+    padding: 9px 9px 8px;
+    border-radius: 3px;
+    box-shadow: 0 2px 4px rgba(11, 11, 18, 0.12);
+    font-size: 13px;
+    line-height: 1.25;
+    font-weight: 700;
+    overflow-wrap: break-word;
+  }
+  .pi__papel:nth-child(odd) {
+    transform: rotate(-1.2deg);
+  }
+  .pi__papel:nth-child(even) {
+    transform: rotate(0.9deg);
+  }
+  .pi__papel span {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    opacity: 0.66;
+  }
+  .pi__papel--evento {
+    background: #ffb45c;
+  }
+  .pi__papel--comando {
+    background: #9fcdff;
+  }
+  .pi__papel--ator {
+    background: #ffe45e;
+  }
+  .pi__papel--agregado {
+    background: #fff3b0;
+  }
+  .pi__papel--politica {
+    background: #d7c5ff;
+  }
+  .pi__papel--externo {
+    background: #ffc4de;
+  }
+  .pi__papel--duvida {
+    background: #ff8f8f;
+  }
+  .pi__legenda {
+    display: grid;
+    gap: 6px 14px;
+    margin-top: 14px;
+    font-size: 13.5px;
+    line-height: 1.3;
+    font-weight: 500;
+    color: var(--g-texto);
+  }
+  .pi__legenda li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .pi__cor {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    box-shadow: 0 1px 2px rgba(11, 11, 18, 0.15);
+  }
+  @media (min-width: 720px) {
+    .pi__parede {
+      gap: 14px;
+      padding: 20px;
+    }
+    .pi__papel {
+      padding: 13px 13px 10px;
+      font-size: 15.5px;
+    }
+    .pi__papel span {
+      font-size: 10.5px;
+    }
+    .pi__legenda {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

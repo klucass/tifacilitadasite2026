@@ -1,0 +1,996 @@
+/* ==========================================================================
+   Guias de aprofundamento — leitura longa, pensada primeiro para o celular.
+   A coluna de texto tem 680px no máximo, o corpo é serifado e os blocos
+   visuais usam a mesma paleta das aulas, com o mesmo significado:
+   lilás (estrutura), menta (certo, vida real), âmbar (atenção), coral (erro).
+   ========================================================================== */
+
+:root {
+  --g-roxo: #5800ff;
+  --g-roxo-escuro: #4400cc;
+  --g-tinta: #0b0b12;
+  --g-texto: #26242e;
+  --g-suave: #6b6880;
+  --g-regua: #eceaf6;
+
+  --g-lilas-50: #f8f6fe;
+  --g-lilas-100: #f0ecfd;
+  --g-lilas-200: #e3dcfb;
+  --g-lilas-400: #a999ee;
+  --g-menta-100: #e4f8f3;
+  --g-menta-400: #6fcfbd;
+  --g-menta-tinta: #0e6b5d;
+  --g-ambar-100: #fdf5e0;
+  --g-ambar-400: #e0b64d;
+  --g-ambar-tinta: #7a5a00;
+  --g-coral-100: #fdefee;
+  --g-coral-400: #e08f89;
+  --g-coral-tinta: #9c3a33;
+  --g-cinza-100: #f3f2f7;
+
+  --g-serifa: "Source Serif 4 Variable", Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --g-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --g-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --g-coluna: 680px;
+  --g-margem: 22px;
+  --g-raio: 14px;
+}
+
+html {
+  scroll-padding-top: 72px;
+}
+
+/* ---------- Barra do topo e progresso de leitura ---------- */
+
+.guia-progresso {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 80;
+  pointer-events: none;
+}
+.guia-progresso span {
+  display: block;
+  height: 100%;
+  background: var(--g-roxo);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.guia-topo {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--g-regua);
+}
+.guia-topo__dentro {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 var(--g-margem);
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.guia-topo__logo {
+  display: flex;
+  align-items: center;
+}
+.guia-topo__logo img {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+.guia-topo__link {
+  font-family: var(--g-sans);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--g-roxo);
+  text-decoration: none;
+  padding: 12px 0 12px 12px;
+}
+
+/* ---------- Coluna ---------- */
+
+.guia {
+  max-width: calc(var(--g-coluna) + 2 * var(--g-margem));
+  margin: 0 auto;
+  padding: 0 var(--g-margem);
+}
+
+/* ---------- Cabeça do artigo ---------- */
+
+.guia-cabeca {
+  padding: 34px 0 6px;
+}
+.guia-selo {
+  display: inline-block;
+  font-family: var(--g-sans);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--g-roxo);
+  text-decoration: none;
+  margin-bottom: 14px;
+}
+.guia-cabeca h1 {
+  font-family: var(--g-sans);
+  font-size: clamp(31px, 8.6vw, 46px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  color: var(--g-tinta);
+  margin: 0 0 14px;
+  text-wrap: balance;
+}
+.guia-sub {
+  font-family: var(--g-sans);
+  font-size: clamp(18.5px, 5vw, 22px);
+  line-height: 1.4;
+  color: var(--g-suave);
+  margin: 0 0 26px;
+  text-wrap: pretty;
+}
+.guia-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--g-regua);
+  border-bottom: 1px solid var(--g-regua);
+  font-family: var(--g-sans);
+}
+.guia-meta img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--g-lilas-100);
+}
+.guia-meta__autor {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--g-tinta);
+  line-height: 1.3;
+}
+.guia-meta__dados {
+  display: block;
+  font-size: 13.5px;
+  color: var(--g-suave);
+  line-height: 1.4;
+}
+
+/* ---------- Sumário ---------- */
+
+.guia-sumario {
+  margin: 22px 0 6px;
+  font-family: var(--g-sans);
+  background: var(--g-lilas-50);
+  border: 1px solid var(--g-regua);
+  border-radius: var(--g-raio);
+}
+.guia-sumario summary {
+  position: relative;
+  list-style: none;
+  cursor: pointer;
+  padding: 15px 44px 15px 18px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--g-tinta);
+  -webkit-tap-highlight-color: transparent;
+}
+.guia-sumario summary::-webkit-details-marker {
+  display: none;
+}
+.guia-sumario summary span {
+  font-weight: 400;
+  color: var(--g-suave);
+}
+/* Seta desenhada com borda, sem depender de glifo da fonte. */
+.guia-sumario summary::after {
+  content: "";
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -7px;
+  border-right: 2.5px solid var(--g-roxo);
+  border-bottom: 2.5px solid var(--g-roxo);
+  transform: rotate(45deg);
+  transition: transform 0.18s ease;
+}
+.guia-sumario details[open] summary::after {
+  transform: rotate(-135deg);
+  margin-top: -2px;
+}
+.guia-sumario ol {
+  list-style: none;
+  counter-reset: sumario;
+  margin: 0;
+  padding: 0 8px 10px;
+}
+.guia-sumario li {
+  counter-increment: sumario;
+}
+.guia-sumario li a {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 10px;
+  border-radius: 9px;
+  font-size: 15.5px;
+  line-height: 1.35;
+  color: var(--g-texto);
+  text-decoration: none;
+}
+.guia-sumario li a::before {
+  content: counter(sumario, decimal-leading-zero);
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--g-roxo);
+  font-variant-numeric: tabular-nums;
+}
+.guia-sumario li a:hover {
+  background: var(--g-lilas-100);
+}
+
+/* Em tela larga o sumário também acompanha a leitura, na margem esquerda. */
+.guia-trilha {
+  display: none;
+}
+@media (min-width: 1260px) {
+  .guia-trilha {
+    display: block;
+    position: fixed;
+    top: 104px;
+    left: max(24px, calc(50% - 340px - 276px));
+    width: 216px;
+    max-height: calc(100vh - 150px);
+    overflow-y: auto;
+    font-family: var(--g-sans);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+    scrollbar-width: thin;
+  }
+  .guia-trilha--visivel {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .guia-trilha p {
+    margin: 0 0 10px 12px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--g-suave);
+  }
+  .guia-trilha ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .guia-trilha a {
+    display: block;
+    padding: 5px 0 5px 12px;
+    border-left: 2px solid var(--g-regua);
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--g-suave);
+    text-decoration: none;
+  }
+  .guia-trilha a:hover {
+    color: var(--g-tinta);
+  }
+  .guia-trilha a[aria-current="true"] {
+    color: var(--g-roxo);
+    font-weight: 700;
+    border-left-color: var(--g-roxo);
+  }
+}
+
+/* ---------- Corpo ---------- */
+
+.guia-corpo {
+  counter-reset: capitulo;
+  padding: 18px 0 20px;
+  font-family: var(--g-serifa);
+  font-size: 19px;
+  line-height: 1.62;
+  letter-spacing: -0.003em;
+  color: var(--g-texto);
+  overflow-wrap: break-word;
+}
+.guia-corpo > p,
+.guia-corpo > ul,
+.guia-corpo > ol {
+  margin: 0 0 1.25em;
+}
+.guia-corpo > p {
+  text-wrap: pretty;
+}
+.guia-corpo strong {
+  font-weight: 650;
+  color: var(--g-tinta);
+}
+.guia-corpo a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--g-lilas-400);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.guia-corpo a:hover {
+  text-decoration-color: var(--g-roxo);
+}
+.guia-corpo ul,
+.guia-corpo ol {
+  padding-left: 1.25em;
+}
+.guia-corpo li {
+  margin: 0 0 0.5em;
+  padding-left: 0.15em;
+}
+.guia-corpo li::marker {
+  color: var(--g-roxo);
+}
+
+.guia-corpo h2,
+.guia-corpo h3 {
+  font-family: var(--g-sans);
+  color: var(--g-tinta);
+  text-wrap: balance;
+  scroll-margin-top: 72px;
+}
+.guia-corpo h2 {
+  counter-increment: capitulo;
+  font-size: clamp(25px, 6.8vw, 32px);
+  line-height: 1.16;
+  letter-spacing: -0.022em;
+  font-weight: 800;
+  margin: 2.5em 0 0.7em;
+}
+.guia-corpo h2::before {
+  content: "Capítulo " counter(capitulo);
+  display: block;
+  margin-bottom: 9px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--g-roxo);
+}
+.guia-corpo h3 {
+  font-size: clamp(20px, 5.3vw, 23px);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  font-weight: 700;
+  margin: 1.9em 0 0.55em;
+}
+
+/* Fala de personagem ou citação. */
+.guia-corpo blockquote {
+  margin: 1.5em 0;
+  padding: 2px 0 2px 20px;
+  border-left: 3px solid var(--g-tinta);
+  font-style: italic;
+  color: var(--g-tinta);
+}
+.guia-corpo blockquote p {
+  margin: 0 0 0.6em;
+}
+.guia-corpo blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* Separador de cena: três pontos, desenhados com gradiente. */
+.guia-corpo hr {
+  border: 0;
+  height: 6px;
+  width: 66px;
+  margin: 2.6em auto;
+  background:
+    radial-gradient(circle, var(--g-tinta) 0 2.6px, transparent 3px) 0 50% / 22px 6px repeat-x;
+  opacity: 0.75;
+}
+
+/* ---------- Código ---------- */
+
+.guia-corpo :not(pre) > code {
+  font-family: var(--g-mono);
+  font-size: 0.82em;
+  background: var(--g-cinza-100);
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: var(--g-tinta);
+  overflow-wrap: anywhere;
+}
+/* No celular o bloco de código vai de borda a borda: sobra largura para o
+   código e a rolagem lateral quase nunca é necessária. */
+.guia-corpo pre {
+  margin: 1.6em calc(-1 * var(--g-margem));
+  padding: 16px 16px;
+  background: #f7f6fb !important;
+  border-top: 1px solid var(--g-regua);
+  border-bottom: 1px solid var(--g-regua);
+  overflow-x: auto;
+  font-family: var(--g-mono);
+  font-size: 12.5px;
+  line-height: 1.62;
+  letter-spacing: 0;
+  -webkit-overflow-scrolling: touch;
+  tab-size: 2;
+}
+.guia-corpo pre code {
+  font-family: inherit;
+}
+
+/* ---------- Tabelas ---------- */
+
+.guia-corpo table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 1.8em 0;
+  border-collapse: collapse;
+  font-family: var(--g-sans);
+  font-size: 14.5px;
+  line-height: 1.42;
+  letter-spacing: 0;
+}
+/* Sem largura mínima: no celular a tabela se ajusta à tela, e a rolagem
+   lateral fica só de reserva para a tabela que realmente não couber. */
+.guia-corpo th,
+.guia-corpo td {
+  padding: 10px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--g-regua);
+}
+.guia-corpo th {
+  background: var(--g-lilas-100);
+  color: var(--g-tinta);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: bottom;
+}
+.guia-corpo th:first-child {
+  border-radius: 10px 0 0 0;
+}
+.guia-corpo th:last-child {
+  border-radius: 0 10px 0 0;
+}
+.guia-corpo td:first-child {
+  font-weight: 650;
+  color: var(--g-tinta);
+}
+/* Nome de classe dentro de tabela só quebra onde o texto marca com <wbr>. */
+.guia-corpo td code {
+  overflow-wrap: normal;
+  padding: 1px 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* ---------- Notas (conceito, vida real, cuidado, para guardar) ---------- */
+
+.nota {
+  margin: 1.9em 0;
+  padding: 17px 18px 18px 18px;
+  border-left: 4px solid var(--g-lilas-400);
+  border-radius: 4px var(--g-raio) var(--g-raio) 4px;
+  background: var(--g-lilas-100);
+  font-family: var(--g-sans);
+  font-size: 16.5px;
+  line-height: 1.56;
+  letter-spacing: 0;
+  color: var(--g-texto);
+}
+.nota__rotulo {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--g-roxo);
+}
+.nota__titulo {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 18.5px;
+  line-height: 1.28;
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  color: var(--g-tinta);
+}
+.nota__titulo small {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--g-suave);
+  white-space: nowrap;
+}
+.nota p,
+.nota ul,
+.nota ol {
+  margin: 0 0 0.7em;
+}
+.nota > :last-child,
+.nota__corpo > :last-child {
+  margin-bottom: 0;
+}
+.nota--vida-real {
+  background: var(--g-menta-100);
+  border-left-color: var(--g-menta-400);
+}
+.nota--vida-real .nota__rotulo {
+  color: var(--g-menta-tinta);
+}
+.nota--cuidado {
+  background: var(--g-ambar-100);
+  border-left-color: var(--g-ambar-400);
+}
+.nota--cuidado .nota__rotulo {
+  color: var(--g-ambar-tinta);
+}
+.nota--guardar {
+  background: #fff;
+  border: 1.5px solid var(--g-lilas-200);
+  border-left: 4px solid var(--g-roxo);
+}
+
+/* ---------- Comparativo ---------- */
+
+.comparativo {
+  display: grid;
+  gap: 12px;
+  margin: 1.9em 0;
+  font-family: var(--g-sans);
+  font-size: 16px;
+  line-height: 1.52;
+  letter-spacing: 0;
+}
+.comparativo__lado {
+  min-width: 0;
+  padding: 16px 17px 17px;
+  border-radius: var(--g-raio);
+  background: var(--g-cinza-100);
+}
+.comparativo__lado--negativo {
+  background: var(--g-coral-100);
+}
+.comparativo__lado--positivo {
+  background: var(--g-menta-100);
+}
+.comparativo__lado--lilas {
+  background: var(--g-lilas-100);
+}
+.comparativo__titulo {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--g-suave);
+}
+.comparativo__lado--negativo .comparativo__titulo {
+  color: var(--g-coral-tinta);
+}
+.comparativo__lado--positivo .comparativo__titulo {
+  color: var(--g-menta-tinta);
+}
+.comparativo__lado--lilas .comparativo__titulo {
+  color: var(--g-roxo);
+}
+.comparativo__lado p,
+.comparativo__lado ul {
+  margin: 0 0 0.6em;
+}
+.comparativo__lado > :last-child {
+  margin-bottom: 0;
+}
+.comparativo__lado ul {
+  padding-left: 1.1em;
+}
+.comparativo__lado li {
+  margin-bottom: 0.3em;
+}
+/* Código dentro de um lado: sem sangria, com fundo branco translúcido. */
+.guia-corpo .comparativo__lado pre {
+  margin: 10px 0 0;
+  padding: 12px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.72) !important;
+  font-size: 12.5px;
+}
+
+/* ---------- Caixas ---------- */
+
+.caixas {
+  display: grid;
+  gap: 12px;
+  margin: 1.9em 0;
+  font-family: var(--g-sans);
+  letter-spacing: 0;
+}
+.caixa {
+  min-width: 0;
+  padding: 16px 17px 17px;
+  border-radius: var(--g-raio);
+  background: var(--g-lilas-100);
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--g-texto);
+}
+.caixa--menta {
+  background: var(--g-menta-100);
+}
+.caixa--ambar {
+  background: var(--g-ambar-100);
+}
+.caixa--coral {
+  background: var(--g-coral-100);
+}
+.caixa--cinza {
+  background: var(--g-cinza-100);
+}
+.caixa--branca {
+  background: #fff;
+  border: 1.5px solid var(--g-lilas-200);
+}
+.caixa__rotulo {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--g-roxo);
+}
+.caixa--menta .caixa__rotulo {
+  color: var(--g-menta-tinta);
+}
+.caixa--ambar .caixa__rotulo {
+  color: var(--g-ambar-tinta);
+}
+.caixa--coral .caixa__rotulo {
+  color: var(--g-coral-tinta);
+}
+.caixa--cinza .caixa__rotulo {
+  color: var(--g-suave);
+}
+.caixa__titulo {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 17.5px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--g-tinta);
+}
+.caixa p,
+.caixa ul {
+  margin: 0 0 0.55em;
+}
+.caixa > :last-child {
+  margin-bottom: 0;
+}
+.caixa ul {
+  padding-left: 1.1em;
+}
+.caixa li {
+  margin-bottom: 0.25em;
+}
+
+/* ---------- Fluxo ---------- */
+
+.fluxo {
+  list-style: none;
+  margin: 1.9em 0;
+  padding: 0;
+  font-family: var(--g-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  counter-reset: etapa;
+}
+.guia-corpo .fluxo .etapa {
+  position: relative;
+  counter-increment: etapa;
+  margin: 0;
+  padding: 0 0 20px 46px;
+}
+.etapa::before {
+  content: counter(etapa);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--g-roxo);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 30px;
+  text-align: center;
+}
+/* A linha que liga uma etapa à seguinte. */
+.etapa::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 36px;
+  bottom: 6px;
+  width: 2px;
+  background: var(--g-lilas-200);
+}
+.etapa:last-child {
+  padding-bottom: 0;
+}
+.etapa:last-child::after {
+  display: none;
+}
+.etapa__titulo {
+  display: block;
+  padding-top: 3px;
+  margin-bottom: 3px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--g-tinta);
+}
+.etapa p {
+  margin: 0 0 0.5em;
+}
+.etapa > :last-child {
+  margin-bottom: 0;
+}
+.fluxo--coral .etapa::before {
+  background: var(--g-coral-tinta);
+}
+.fluxo--coral .etapa::after {
+  background: var(--g-coral-400);
+}
+
+/* ---------- Figura ---------- */
+
+.figura {
+  margin: 2.1em 0;
+  font-family: var(--g-sans);
+  letter-spacing: 0;
+}
+.figura__quadro {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.figura figcaption {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--g-suave);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- Fecho do artigo e rodapé ---------- */
+
+.guia-fecho {
+  margin: 34px 0 56px;
+  padding: 22px 20px;
+  border-radius: var(--g-raio);
+  background: var(--g-lilas-50);
+  border: 1px solid var(--g-regua);
+  font-family: var(--g-sans);
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--g-texto);
+}
+.guia-fecho strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 17px;
+  color: var(--g-tinta);
+}
+.guia-fecho a {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 0;
+  color: var(--g-roxo);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.guia-rodape {
+  border-top: 1px solid var(--g-regua);
+  font-family: var(--g-sans);
+}
+.guia-rodape__dentro {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 36px var(--g-margem) calc(40px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 24px;
+  font-size: 13px;
+  color: var(--g-suave);
+}
+.guia-rodape img {
+  height: 30px;
+  width: auto;
+  display: block;
+  margin-bottom: 8px;
+}
+.guia-rodape nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.guia-rodape a {
+  display: inline-block;
+  padding: 10px 0;
+  color: var(--g-roxo);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* ---------- Índice de guias ---------- */
+
+.guia-lista {
+  list-style: none;
+  margin: 8px 0 64px;
+  padding: 0;
+}
+.guia-lista li {
+  border-bottom: 1px solid var(--g-regua);
+}
+.guia-lista a {
+  display: block;
+  padding: 24px 0;
+  text-decoration: none;
+  color: inherit;
+}
+.guia-lista h2 {
+  margin: 0 0 6px;
+  font-family: var(--g-sans);
+  font-size: clamp(21px, 5.6vw, 25px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  color: var(--g-tinta);
+}
+.guia-lista p {
+  margin: 0 0 8px;
+  font-family: var(--g-serifa);
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--g-texto);
+}
+.guia-lista span {
+  font-family: var(--g-sans);
+  font-size: 13.5px;
+  color: var(--g-suave);
+}
+.guia-lista a:hover h2 {
+  color: var(--g-roxo);
+}
+
+/* ---------- Celular estreito (360px) ---------- */
+
+@media (max-width: 380px) {
+  :root {
+    --g-margem: 18px;
+  }
+  .guia-corpo {
+    font-size: 18px;
+  }
+  .guia-corpo pre {
+    font-size: 11.75px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .guia-corpo table {
+    font-size: 13.5px;
+  }
+  .guia-corpo th,
+  .guia-corpo td {
+    padding: 9px 7px;
+  }
+  .guia-corpo th {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* ---------- Do tablet para cima ---------- */
+
+@media (min-width: 720px) {
+  .guia-topo__dentro {
+    height: 64px;
+  }
+  .guia-topo__logo img {
+    height: 36px;
+  }
+  .guia-cabeca {
+    padding-top: 56px;
+  }
+  .guia-corpo {
+    font-size: 21px;
+    line-height: 1.6;
+  }
+  .guia-corpo pre {
+    margin-left: 0;
+    margin-right: 0;
+    padding: 18px 20px;
+    border: 1px solid var(--g-regua);
+    border-radius: 12px;
+    font-size: 14.5px;
+  }
+  .guia-corpo table {
+    font-size: 15.5px;
+  }
+  .guia-corpo th,
+  .guia-corpo td {
+    padding: 12px 15px;
+  }
+  .guia-corpo th {
+    font-size: 13px;
+  }
+  .nota {
+    padding: 20px 22px 21px;
+    font-size: 17px;
+  }
+  .comparativo {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .caixas {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .caixas--3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .caixas--1 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .guia-sumario summary::after,
+  .guia-trilha {
+    transition: none;
+  }
+}
+
+@media print {
+  .guia-topo,
+  .guia-progresso,
+  .guia-trilha,
+  .guia-fecho {
+    display: none !important;
+  }
+  .guia-sumario details > ol {
+    display: block;
+  }
+}

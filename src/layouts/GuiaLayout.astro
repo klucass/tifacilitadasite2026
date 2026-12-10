@@ -1,0 +1,116 @@
+---
+/* Página de leitura longa dos guias de aprofundamento (e do índice deles).
+   Coluna única no estilo de um artigo de revista, pensada primeiro para o
+   celular. O texto vem de src/content/guias/<slug>.mdx. */
+import "../styles/globals.css";
+import "@fontsource-variable/source-serif-4/wght.css";
+import "@fontsource-variable/source-serif-4/wght-italic.css";
+import "../styles/guia.css";
+import favicon from "../assets/images/favicon.png";
+import logo from "../assets/images/logo.png";
+
+interface Props {
+  title: string;
+  description: string;
+  /** Marca a página como artigo nas meta tags de compartilhamento. */
+  artigo?: boolean;
+  publicadoEm?: Date;
+  atualizadoEm?: Date;
+}
+
+const { title, description, artigo = false, publicadoEm, atualizadoEm } = Astro.props;
+const canonica = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/png" href={favicon.src} />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    {canonica && <link rel="canonical" href={canonica} />}
+    <meta property="og:type" content={artigo ? "article" : "website"} />
+    <meta property="og:site_name" content="TI Facilitada" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonica && <meta property="og:url" content={canonica} />}
+    <meta property="og:locale" content="pt_BR" />
+    {publicadoEm && <meta property="article:published_time" content={publicadoEm.toISOString()} />}
+    {atualizadoEm && <meta property="article:modified_time" content={atualizadoEm.toISOString()} />}
+    <meta name="twitter:card" content="summary" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <div class="guia-progresso" aria-hidden="true"><span></span></div>
+
+    <header class="guia-topo">
+      <div class="guia-topo__dentro">
+        <a class="guia-topo__logo" href="/" aria-label="TI Facilitada, página inicial">
+          <img src={logo.src} alt="TI Facilitada" width={logo.width} height={logo.height} />
+        </a>
+        <a class="guia-topo__link" href="/guias/">Guias</a>
+      </div>
+    </header>
+
+    <slot />
+
+    <footer class="guia-rodape">
+      <div class="guia-rodape__dentro">
+        <div>
+          <img src={logo.src} alt="TI Facilitada" width={logo.width} height={logo.height} loading="lazy" />
+          tifacilitada.com · Resumos de TI para concursos
+        </div>
+        <nav aria-label="Rodapé">
+          <a href="/guias/">Todos os guias</a>
+          <a href="/">Conheça os resumos</a>
+        </nav>
+      </div>
+    </footer>
+
+    <!-- Barra de progresso da leitura e capítulo ativo na trilha lateral. -->
+    <script is:inline>
+      (() => {
+        const barra = document.querySelector(".guia-progresso span");
+        const corpo = document.querySelector(".guia-corpo");
+        if (!barra || !corpo) return;
+
+        let pedido = 0;
+        const medir = () => {
+          pedido = 0;
+          const caixa = corpo.getBoundingClientRect();
+          const total = caixa.height - window.innerHeight * 0.6;
+          const lido = Math.min(Math.max(-caixa.top / total, 0), 1);
+          barra.style.transform = "scaleX(" + lido.toFixed(4) + ")";
+          const trilha = document.querySelector(".guia-trilha");
+          if (trilha) trilha.classList.toggle("guia-trilha--visivel", caixa.top < 40 && caixa.bottom > 320);
+        };
+        const agendar = () => {
+          if (!pedido) pedido = requestAnimationFrame(medir);
+        };
+        addEventListener("scroll", agendar, { passive: true });
+        addEventListener("resize", agendar);
+        medir();
+
+        const links = [...document.querySelectorAll(".guia-trilha a")];
+        if (!links.length || !("IntersectionObserver" in window)) return;
+        const porId = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+        const titulos = [...corpo.querySelectorAll("h2[id]")];
+        const marcar = () => {
+          let atual = titulos[0];
+          for (const t of titulos) {
+            if (t.getBoundingClientRect().top < 140) atual = t;
+          }
+          links.forEach((a) => a.removeAttribute("aria-current"));
+          const link = atual && porId.get(atual.id);
+          if (link) link.setAttribute("aria-current", "true");
+        };
+        new IntersectionObserver(marcar, { rootMargin: "-120px 0px -60% 0px" }).observe(corpo);
+        titulos.forEach((t) => new IntersectionObserver(marcar, { rootMargin: "-130px 0px -55% 0px" }).observe(t));
+        marcar();
+      })();
+    </script>
+  </body>
+</html>

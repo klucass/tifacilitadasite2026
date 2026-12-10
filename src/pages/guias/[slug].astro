@@ -1,0 +1,80 @@
+---
+import { render } from "astro:content";
+import GuiaLayout from "../../layouts/GuiaLayout.astro";
+import favicon from "../../assets/images/favicon.png";
+import { guiasPublicados, minutosDeLeitura, dataPorExtenso } from "../../lib/guias";
+import { componentes } from "../../components/guia/componentes";
+
+export async function getStaticPaths() {
+  const guias = await guiasPublicados();
+  return guias.map((guia) => ({ params: { slug: guia.id }, props: { guia } }));
+}
+
+const { guia } = Astro.props;
+const { Content, headings } = await render(guia);
+const capitulos = headings.filter((h) => h.depth === 2);
+const minutos = minutosDeLeitura(guia.body ?? "");
+const { titulo, subtitulo, descricao, publicadoEm, atualizadoEm } = guia.data;
+const dataExibida = atualizadoEm ?? publicadoEm;
+---
+
+<GuiaLayout
+  title={`${titulo} | TI Facilitada`}
+  description={descricao}
+  artigo
+  publicadoEm={publicadoEm}
+  atualizadoEm={atualizadoEm}
+>
+  <nav class="guia-trilha" aria-label="Capítulos">
+    <p>Neste guia</p>
+    <ol>
+      {capitulos.map((c) => <li><a href={`#${c.slug}`}>{c.text}</a></li>)}
+    </ol>
+  </nav>
+
+  <main class="guia">
+    <article>
+      <header class="guia-cabeca">
+        <a class="guia-selo" href="/guias/">Guia de aprofundamento</a>
+        <h1>{titulo}</h1>
+        <p class="guia-sub">{subtitulo}</p>
+        <div class="guia-meta">
+          <img src={favicon.src} alt="" width="40" height="40" />
+          <div>
+            <span class="guia-meta__autor">TI Facilitada</span>
+            <span class="guia-meta__dados">
+              {minutos} min de leitura · {atualizadoEm ? "Atualizado em " : ""}<time datetime={dataExibida.toISOString().slice(0, 10)}>{dataPorExtenso(dataExibida)}</time>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <nav class="guia-sumario" aria-label="Sumário">
+        <details>
+          <summary>Neste guia <span>· {capitulos.length} capítulos</span></summary>
+          <ol>
+            {capitulos.map((c) => <li><a href={`#${c.slug}`}>{c.text}</a></li>)}
+          </ol>
+        </details>
+      </nav>
+
+      <div class="guia-corpo">
+        <Content components={componentes} />
+      </div>
+    </article>
+
+    <aside class="guia-fecho">
+      <strong>Este guia é um texto de apoio do TI Facilitada.</strong>
+      Ele existe para quem quer ir além do que a prova pede. Para a prova, o caminho curto são os resumos esquematizados, com questões no corpo da aula.
+      <br />
+      <a href="/">Conheça os resumos →</a>
+    </aside>
+  </main>
+
+  <!-- Toque num capítulo do sumário fecha a lista, para o leitor cair direto no texto. -->
+  <script is:inline>
+    document.querySelectorAll(".guia-sumario a").forEach((a) =>
+      a.addEventListener("click", () => a.closest("details")?.removeAttribute("open")),
+    );
+  </script>
+</GuiaLayout>

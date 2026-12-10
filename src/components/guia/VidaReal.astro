@@ -1,0 +1,8 @@
+---
+/* O mesmo conceito fora do software: um caso real ou uma cena do dia a dia. */
+import Nota from './Nota.astro';
+interface Props { titulo?: string; rotulo?: string }
+const { titulo, rotulo = 'Na vida real' } = Astro.props;
+---
+
+<Nota tipo="vida-real" rotulo={rotulo} titulo={titulo}><slot /></Nota>

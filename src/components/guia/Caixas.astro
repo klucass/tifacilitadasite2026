@@ -1,0 +1,8 @@
+---
+/* Grade de <Caixa>. No celular é sempre uma coluna; `colunas` vale do tablet
+   para cima (1, 2 ou 3). */
+interface Props { colunas?: 1 | 2 | 3 }
+const { colunas = 2 } = Astro.props;
+---
+
+<div class:list={['caixas', `caixas--${colunas}`]}><slot /></div>

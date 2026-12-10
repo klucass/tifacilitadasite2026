@@ -1,0 +1,937 @@
+---
+titulo: "Domain-Driven Design: a história de uma marmitaria que cresceu demais"
+tituloCurto: "Domain-Driven Design (DDD)"
+subtitulo: "Do sistema feito num fim de semana ao mapa de contextos. Cada conceito do DDD aparece na hora em que resolve um problema."
+descricao: "Guia completo de Domain-Driven Design (DDD) em português: linguagem ubíqua, entidades, objetos de valor, agregados, repositórios, contextos delimitados, mapa de contextos e eventos de domínio, explicados por uma história e por exemplos da vida real."
+publicadoEm: 2026-12-09
+---
+
+import Agregado from '../../components/guia/ddd/Agregado.astro';
+import Camadas from '../../components/guia/ddd/Camadas.astro';
+import MapaDeContextos from '../../components/guia/ddd/MapaDeContextos.astro';
+import Eventos from '../../components/guia/ddd/Eventos.astro';
+import PostIts from '../../components/guia/ddd/PostIts.astro';
+
+Quase todo mundo conhece o DDD primeiro por uma lista de nomes: entidade, objeto de valor, agregado, repositório, contexto delimitado. A lista se decora em uma tarde e explica pouco, porque cada nome é a resposta a um problema, e a resposta fica sem motivo para quem nunca viu o problema.
+
+Este guia faz o caminho contrário. Vamos acompanhar uma empresa inventada, a Marmitaria da Bia, do dia em que ela cabia num caderno até o dia em que tinha quatro equipes de desenvolvimento brigando por causa de uma tabela. Em cada capítulo aparece um problema, e a peça do DDD entra quando resolve aquele problema. O nome de livro vem depois, quando você já sabe para que ele serve.
+
+O código dos exemplos está em Java, curto e com nomes em português, e dá para acompanhar sem programar em Java. Os termos aparecem em português com o original em inglês ao lado, porque a prova e o mercado usam os dois. A leitura é longa, e o sumário acima serve para você parar e voltar depois.
+
+## Um caderno, um WhatsApp e um sistema de fim de semana
+
+A Bia é nutricionista. Ela começou vendendo marmitas saudáveis para os colegas da academia: trinta por dia, cardápio fixo, pedido pelo WhatsApp e controle num caderno de capa dura.
+
+Quando o caderno passou de cem pedidos por dia, ela pediu socorro ao sobrinho. O Caio estava no terceiro ano de Ciência da Computação e resolveu o problema em um fim de semana: três telas de cadastro (clientes, pratos e pedidos), um banco de dados com três tabelas e um relatório do que a cozinha precisava preparar no dia seguinte.
+
+O sistema era o que se chama de **CRUD**, sigla em inglês para criar, ler, atualizar e apagar registros. Cada tela espelhava uma tabela, e a regra de negócio mais complicada era "pedido tem que ter cliente". Funcionou muito bem.
+
+**O Caio acertou**, e essa lição costuma ficar para o fim dos livros de DDD. Um negócio de regras simples pede um sistema simples. Se ele tivesse passado três meses desenhando agregados e mapas de contexto para uma cozinha de trinta marmitas, a Bia teria continuado no caderno, e com razão.
+
+O DDD é um conjunto de ferramentas para uma dor específica: a do software cujas **regras de negócio** ficaram complicadas demais para caber na cabeça de uma pessoa só. O livro que deu nome ao assunto, publicado por Eric Evans em 2003, avisa isso já no subtítulo: *atacando as complexidades no coração do software*. Enquanto essa complexidade não aparece, o DDD só acrescenta trabalho.
+
+Na Marmitaria ela apareceu em menos de um ano.
+
+<ParaGuardar>
+
+**DDD** (*Domain-Driven Design*, ou projeto guiado pelo domínio) é uma forma de construir software em que o modelo do negócio manda no código. **Domínio** é o assunto de que o software trata: aqui, vender, preparar e entregar marmitas. Em domínio simples, um CRUD basta.
+
+</ParaGuardar>
+
+## "Plano", "pacote" ou "recorrência"?
+
+O negócio cresceu quando a Bia inventou a assinatura: o cliente escolhia quantas marmitas queria por semana, pagava um valor mensal menor e recebia em casa. Ela chamava aquilo de **plano**. As atendentes, no WhatsApp, chamavam de **pacote**. O Caio, que tinha lido sobre cobrança recorrente, criou uma tabela chamada `recorrencia`, com uma coluna `ativo` e uma coluna `status` que ia de 1 a 4.
+
+Ninguém percebeu que eram três nomes para a mesma coisa até dezembro, quando a Bia mandou esta mensagem:
+
+> Caio, muita gente vai viajar no fim do ano. Dá pra pausar o plano de quem pedir?
+
+O Caio procurou "pausar" no sistema e não encontrou. O que existia era `ativo = false`, e foi o que ele usou. Em janeiro os clientes voltaram de viagem, as atendentes reativaram os planos e o sistema fez o que fazia com qualquer recorrência reativada: tratou cada uma como contratação nova, no preço novo. Quem pagava R$ 320 por mês desde o começo passou a pagar R$ 389. Foram mais de duzentas reclamações em uma semana.
+
+Ninguém errou na programação. O `ativo = false` fazia exatamente o que tinha sido escrito para fazer, que era cancelar. O defeito estava antes do código: para a Bia, "pausar" queria dizer *guardar o lugar do cliente, com o preço dele, até ele voltar*, e essa ideia não existia em lugar nenhum do sistema. Existia `status = 2`, que só o Caio sabia o que significava.
+
+Toda conversa entre os dois passava por uma tradução. A Bia falava em plano, pausa e janela de entrega. O Caio ouvia, convertia de cabeça para recorrência, *flag* e faixa de horário, e programava. Na volta, ele explicava o sistema em termos de tabelas, e a Bia traduzia para o negócio. Tradução sempre perde alguma coisa, e o que se perdeu naquele dezembro custou duzentos clientes irritados.
+
+### A saída: uma língua só
+
+O conserto começou numa tarde de sábado, com a Bia, o Caio e uma folha de papel. Eles listaram as palavras que o negócio usava e escreveram, ao lado de cada uma, o que ela queria dizer. Onde havia dois nomes para a mesma coisa, escolheram um. Onde um nome servia a duas coisas, criaram outro.
+
+| Termo | O que significa na Marmitaria |
+| --- | --- |
+| Plano | Acordo em que o cliente recebe um número fixo de marmitas por semana e paga por mês |
+| Pausar o plano | Suspender entregas e cobrança até uma data, mantendo o preço contratado |
+| Cancelar o plano | Encerrar o acordo. Para voltar, o cliente contrata de novo, no preço do dia |
+| Pedido | As marmitas de um cliente para um dia de entrega |
+| Janela de entrega | O intervalo de horário em que o cliente combinou de receber |
+| Corte | O horário-limite para um pedido entrar na produção do dia seguinte |
+
+Depois veio a parte trabalhosa: o código passou a usar as mesmas palavras. A tabela `recorrencia` virou `plano`. O `status = 2` virou um estado chamado `PAUSADO`. E o pedido da Bia virou, quase palavra por palavra, uma linha de programa:
+
+```java
+plano.pausarAte(LocalDate.of(2027, 1, 10));
+```
+
+A Bia não programa, mas consegue ler essa linha e dizer se ela está certa, e esse é o teste de uma boa linguagem.
+
+<Conceito termo="Linguagem ubíqua" original="Ubiquitous Language">
+
+É o vocabulário único que especialistas do negócio e desenvolvedores usam para falar do domínio, **inclusive dentro do código**: nomes de classes, de métodos, de tabelas e de telas. "Ubíqua" quer dizer presente em toda parte. Se um termo aparece na conversa e não aparece no código, ou o contrário, a linguagem ainda tem um furo.
+
+</Conceito>
+
+A linguagem também muda o modelo. "Pausar" era um conceito que faltava no sistema, com regras próprias: tem data de retorno, preserva o preço e não gera cobrança. Enquanto a palavra não entrou no código, essas regras não tinham onde morar.
+
+E a linguagem pertence ao negócio. Quem decide se o nome é "plano" ou "recorrência" é quem vende marmita, e o programador adota. Os nomes técnicos (tabela, fila, cache) continuam existindo, mas ficam fora da conversa sobre o domínio.
+
+<VidaReal titulo="Alfa, Bravo, Charlie">
+
+Pelo rádio, com chiado, "B", "D" e "P" soam iguais. Por isso a aviação inteira soletra do mesmo jeito: Alfa, Bravo, Charlie, Delta. Piloto brasileiro, controlador japonês e mecânico alemão usam as mesmas palavras, com o mesmo sentido, e ninguém inventa sinônimo. A fraseologia padrão existe porque, naquele ambiente, um mal-entendido custa caro demais para depender de interpretação. A linguagem ubíqua é a versão disso para um projeto de software.
+
+</VidaReal>
+
+## A regra que morava em três lugares
+
+Com os planos vendendo bem, a cozinha passou a ser comandada pela Dona Neide, que começava o preparo às cinco da manhã com a lista do dia na mão. Uma regra era sagrada para ela: **depois que a cozinha começa a preparar um pedido, ninguém mexe nele**. Trocar o frango pelo peixe às seis da manhã significava jogar comida fora.
+
+O Caio conhecia a regra e a tinha programado. Só que, naquela altura, havia três portas de entrada para alterar um pedido: o site, o painel das atendentes e um robô que lia mensagens do WhatsApp. A regra estava escrita na primeira, aparecia numa versão um pouco diferente na segunda e tinha sido esquecida na terceira.
+
+Numa terça-feira, um cliente mandou mensagem às 6h10 trocando as doze marmitas da semana por opções vegetarianas. O robô aceitou, e a Dona Neide só descobriu ao meio-dia, com doze marmitas de frango prontas e sem dono.
+
+O código da época era mais ou menos assim:
+
+```java
+class Pedido {
+  private Long id;
+  private int status;      // 1, 2, 3...
+  private List<Item> itens;
+
+  public int getStatus() { return status; }
+
+  public void setStatus(int status) {
+    this.status = status;
+  }
+
+  public List<Item> getItens() {
+    return itens;
+  }
+
+  public void setItens(List<Item> itens) {
+    this.itens = itens;
+  }
+}
+```
+
+A classe `Pedido` guarda dados e mais nada. Ela aceita qualquer status e qualquer lista de itens, a qualquer hora. Saber se a alteração é permitida fica por conta do código que chama, e havia três códigos chamando.
+
+```java
+// no site
+if (pedido.getStatus() < 3) {
+  pedido.setItens(novosItens);
+}
+
+// no robô do WhatsApp: ninguém lembrou
+pedido.setItens(novosItens);
+```
+
+Martin Fowler batizou esse desenho, em 2003, de **modelo de domínio anêmico**: objetos com cara de negócio (Pedido, Cliente, Plano) e nenhum comportamento, só campos com `get` e `set`. As regras ficam espalhadas em classes de serviço, telas e scripts, e cada cópia envelhece de um jeito.
+
+### A saída: o pedido conhece as próprias regras
+
+A correção foi levar a regra para dentro do objeto que ela protege.
+
+```java
+class Pedido {
+  private PedidoId id;
+  private Situacao situacao;
+  private List<Item> itens;
+
+  public void alterarItens(List<Item> novos) {
+    if (situacao != Situacao.ABERTO) {
+      throw new PedidoJaEmPreparo(id);
+    }
+    this.itens = List.copyOf(novos);
+  }
+
+  public void iniciarPreparo() {
+    this.situacao = Situacao.EM_PREPARO;
+  }
+}
+```
+
+O `setItens` deixou de existir. Sobrou uma única forma de alterar os itens, e ela confere a regra toda vez. O site, o painel e o robô chamam o mesmo `alterarItens`, e nenhum deles consegue esquecer a verificação, porque ela deixou de ser responsabilidade deles.
+
+Os nomes também mudaram. `setStatus(3)` não diz nada a quem lê, enquanto `iniciarPreparo()` é a frase que a Dona Neide usa. O método virou um verbo do negócio, e o `3` ganhou o nome que sempre teve na cozinha.
+
+<VidaReal titulo="O micro-ondas não confia em você">
+
+Abra a porta de um micro-ondas ligado e ele desliga na hora. O fabricante podia ter colado um aviso pedindo para ninguém abrir a porta durante o funcionamento e deixado a segurança por conta de cada usuário. Preferiu pôr uma trava dentro do aparelho, e a regra passou a valer para todo mundo, inclusive para quem nunca leu o manual. Um modelo rico faz a mesma coisa: a regra mora no objeto, e quem usa o objeto não tem como passar por cima dela.
+
+</VidaReal>
+
+<ParaGuardar>
+
+No **modelo anêmico**, o objeto guarda dados e a regra mora em quem o usa. No **modelo rico**, o objeto guarda os dados e as regras que os protegem. O sinal de alerta é o `set` público, que entrega a quem está fora uma decisão que deveria ser do objeto.
+
+</ParaGuardar>
+
+## A marmita de R$ 0,30000000000000004
+
+O problema seguinte chegou pela mesa do Rafa, contratado para cuidar do financeiro. Todo mês a soma dos pedidos no sistema ficava alguns centavos diferente do valor que a operadora de cartão depositava. Eram centavos em milhares de pedidos, e fechar o mês exigia dois dias de conferência na mão.
+
+A causa estava num detalhe que quase todo programador aprende do jeito difícil. O sistema guardava preço em `double`, o tipo de número com casas decimais do Java, e esse tipo não consegue representar com exatidão a maioria dos valores decimais.
+
+```java
+double total = 0.1 + 0.2;
+System.out.println(total);
+// imprime 0.30000000000000004
+```
+
+A cada desconto de 10% e a cada rateio de frete, um resto minúsculo sobrava ou faltava. Somados, os restos viravam a diferença que o Rafa caçava.
+
+Na mesma época apareceu um segundo defeito, de mesma raiz. O sistema de rotas calculava a carga de cada motoboy somando o peso das marmitas. A cozinha cadastrava o peso em gramas (`450`), e a tela de entregas esperava quilos. Um dia o sistema concluiu que doze marmitas pesavam 5.400 quilos e recusou a rota por excesso de carga.
+
+**Dinheiro** e **peso** são ideias do negócio, com regras próprias, e estavam representados por números soltos. Um `double` não sabe que é dinheiro: aceita valor negativo, aceita três casas decimais e deixa somar reais com gramas sem reclamar.
+
+### A saída: tipos que carregam significado
+
+O Caio criou tipos pequenos para essas ideias.
+
+```java
+record Dinheiro(long centavos) {
+
+  Dinheiro {
+    if (centavos < 0) {
+      throw new IllegalArgumentException(
+          "Dinheiro não pode ser negativo");
+    }
+  }
+
+  Dinheiro somar(Dinheiro outro) {
+    return new Dinheiro(
+        centavos + outro.centavos);
+  }
+
+  Dinheiro comDesconto(int porcento) {
+    // o arredondamento mora aqui
+    return new Dinheiro(
+        centavos * (100 - porcento) / 100);
+  }
+}
+```
+
+O valor fica guardado em centavos, como número inteiro, e não sobra resto perdido. O arredondamento do desconto é decidido em um lugar só. E `Dinheiro` só soma com `Dinheiro`: tentar somar com um `Peso` vira erro de compilação, antes de o sistema ir ao ar.
+
+Esses tipos têm três características em comum:
+
+- **Não têm identidade.** Uma nota de R$ 50 vale o mesmo que outra nota de R$ 50. O que importa é o valor, e dois objetos com o mesmo valor são iguais.
+- **São imutáveis.** `somar` não altera o objeto, devolve um novo. Ninguém muda um preço "por dentro" sem o dono perceber.
+- **Validam-se ao nascer.** Se um `Dinheiro` existe, ele é válido, e quem o recebe não precisa conferir de novo.
+
+<Conceito termo="Objeto de valor" original="Value Object">
+
+Objeto que descreve uma característica do domínio e é definido **apenas pelos seus atributos**. Não tem identidade própria, é imutável e pode ser trocado por outro igual sem que nada mude. Na Marmitaria: `Dinheiro`, `Peso`, `Cep`, `JanelaDeEntrega`.
+
+</Conceito>
+
+<VidaReal titulo="A sonda que se perdeu por falta de unidade">
+
+Em setembro de 1999 a NASA perdeu a Mars Climate Orbiter, uma sonda de 125 milhões de dólares, na chegada a Marte. A investigação encontrou a causa: o software de uma empresa contratada informava o impulso dos propulsores em libra-força segundo, e o software de navegação da NASA lia o mesmo número como newton segundo. O número viajava sozinho, sem a unidade, e cada equipe o interpretou do seu jeito. Foi o erro dos gramas e quilos da Marmitaria em escala interplanetária, do tipo que um objeto de valor como `Peso` ou `Impulso` barra ainda na compilação.
+
+</VidaReal>
+
+### E o que tem identidade?
+
+O contrário do objeto de valor é a **entidade**. A cliente Marina Souza mudou de endereço, trocou de telefone, casou e mudou de sobrenome. Nenhum atributo dela é o mesmo de três anos atrás, e ela continua sendo a mesma cliente, com o mesmo histórico e o mesmo plano. O que a define é a identidade, que atravessa todas as mudanças.
+
+<Conceito termo="Entidade" original="Entity">
+
+Objeto definido por uma **identidade** que se mantém ao longo do tempo, mesmo que todos os seus atributos mudem. Duas entidades com os mesmos dados continuam sendo duas: pode haver duas clientes chamadas Marina Souza, e o sistema não pode confundi-las.
+
+</Conceito>
+
+<Comparativo>
+<Lado titulo="Entidade" tipo="lilas">
+
+- Tem identidade (um ID)
+- Muda ao longo da vida
+- Igualdade pelo identificador
+- Cliente, Pedido, Plano
+
+</Lado>
+<Lado titulo="Objeto de valor" tipo="positivo">
+
+- Não tem identidade
+- Imutável: para mudar, troca-se por outro
+- Igualdade por todos os atributos
+- Dinheiro, Peso, Cep
+
+</Lado>
+</Comparativo>
+
+A mesma coisa pode ser entidade num sistema e objeto de valor em outro. Para você, a nota de R$ 50 na carteira é um valor, e tanto faz qual das duas notas você entrega no caixa. Para quem imprime a cédula e dá a cada uma um número de série, aquela nota é uma entidade. A decisão depende do domínio, e a pergunta que resolve é: neste negócio, eu preciso saber *qual* é, ou só *quanto* é?
+
+## Quem mexeu no meu pedido?
+
+Com o modelo rico e os objetos de valor, o `Pedido` ficou protegido contra quem o chamava pelos métodos. Faltava a proteção contra quem dava a volta.
+
+Numa promoção de aniversário, o marketing pediu um ajuste rápido: baixar o preço de um prato em todos os pedidos abertos. O ajuste foi feito com um comando direto na tabela `item_pedido`, no banco, e os itens ficaram mais baratos. O campo `total` de cada pedido, que morava em outra tabela, continuou com o valor antigo. Durante uma semana a Marmitaria cobrou um valor e mostrou outro.
+
+Pouco depois, duas atendentes abriram o mesmo pedido ao mesmo tempo. Uma acrescentou uma marmita, a outra trocou o endereço, e a que salvou por último apagou a alteração da primeira sem ninguém notar.
+
+Os dois defeitos vêm da mesma lacuna. Existe uma regra que envolve vários objetos ao mesmo tempo (o total do pedido é a soma dos itens), e nada no sistema dizia quem era o responsável por mantê-la verdadeira. Cada pedaço podia ser alterado por um caminho diferente.
+
+### A saída: uma fronteira e uma porta
+
+O DDD trata o pedido e os seus itens como uma unidade só, com uma fronteira em volta e uma única porta de entrada.
+
+<Figura legenda="O agregado Pedido. O que está dentro da linha tracejada muda junto, numa única transação, e sempre pela raiz.">
+<Agregado />
+</Figura>
+
+Essa unidade se chama **agregado**, e a porta se chama **raiz do agregado**. Aqui a raiz é o próprio `Pedido`. As regras são poucas:
+
+- Quem está fora só enxerga a raiz. Ninguém guarda referência a um `ItemDoPedido` solto nem o altera diretamente.
+- Toda alteração entra por um método da raiz, que confere as regras antes de aceitar.
+- O agregado inteiro é carregado e salvo de uma vez, numa única transação. Ou tudo muda, ou nada muda.
+
+```java
+class Pedido {
+  private final PedidoId id;
+  private final ClienteId cliente;
+  private final List<ItemDoPedido> itens =
+      new ArrayList<>();
+  private Dinheiro total = Dinheiro.ZERO;
+  private Situacao situacao = Situacao.ABERTO;
+
+  public void adicionarItem(PratoId prato,
+      int qtd, Dinheiro preco) {
+    exigirAberto();
+    itens.add(
+        new ItemDoPedido(prato, qtd, preco));
+    recalcularTotal();
+  }
+
+  public void removerItem(PratoId prato) {
+    exigirAberto();
+    itens.removeIf(
+        i -> i.prato().equals(prato));
+    recalcularTotal();
+  }
+
+  private void recalcularTotal() {
+    total = itens.stream()
+      .map(ItemDoPedido::subtotal)
+      .reduce(Dinheiro.ZERO, Dinheiro::somar);
+  }
+}
+```
+
+Não existe caminho para mudar um item sem recalcular o total, porque o único caminho passa por `adicionarItem` e `removerItem`. A regra que precisa ser verdadeira o tempo todo tem nome no vocabulário do DDD: **invariante**.
+
+O problema das duas atendentes se resolve no mesmo lugar. Como o agregado é salvo inteiro, basta guardar nele um número de versão. Quem tenta salvar em cima de uma versão antiga recebe o aviso de que o pedido mudou e precisa recarregar.
+
+<Conceito termo="Agregado" original="Aggregate">
+
+Grupo de entidades e objetos de valor tratado como **uma unidade de consistência**. Tem uma **raiz** (*aggregate root*), que é a única entidade acessível de fora e a responsável por manter as invariantes do grupo. Cada transação altera um agregado.
+
+</Conceito>
+
+<VidaReal titulo="A portaria do prédio">
+
+Num prédio com portaria, o entregador não sobe até o apartamento. Ele deixa a encomenda com o porteiro, que confere o nome, anota no livro e avisa o morador. As regras do condomínio (quem pode entrar, até que horas, o que precisa ser registrado) são aplicadas num único ponto, e por isso funcionam. Um prédio com dez entradas sem porteiro teria as mesmas regras escritas no regimento e nenhuma delas cumprida. No pedido, quem faz o papel da portaria é a raiz do agregado.
+
+</VidaReal>
+
+### O agregado que engoliu o sistema
+
+Animado, o Caio foi longe demais. Se o agregado protege a consistência, pensou ele, um agregado maior protege mais. O `Cliente` passou a conter os planos, que continham os pedidos, que continham os itens. Para acrescentar uma marmita a um pedido, o sistema carregava o cliente inteiro, com três anos de histórico.
+
+Ficou lento, e apareceu um problema pior que a lentidão. Como cada agregado é salvo de uma vez, qualquer alteração em qualquer pedido travava o cliente inteiro. A atendente que atualizava o telefone esbarrava na cozinha, que iniciava o preparo.
+
+A correção seguiu as quatro regras práticas que Vaughn Vernon propõe para desenhar agregados:
+
+<Fluxo>
+<Etapa titulo="Proteja invariantes de verdade">
+
+Só entra no agregado o que precisa estar consistente **no mesmo instante**. O total e os itens do pedido precisam. O pedido e o histórico do cliente, não.
+
+</Etapa>
+<Etapa titulo="Prefira agregados pequenos">
+
+Agregado grande é lento para carregar e gera disputa entre usuários. Muitos agregados têm uma entidade só.
+
+</Etapa>
+<Etapa titulo="Referencie outros agregados pelo identificador">
+
+O `Pedido` guarda um `ClienteId`, e não o objeto `Cliente`. Assim ninguém altera o cliente de carona pelo pedido.
+
+</Etapa>
+<Etapa titulo="Entre agregados, aceite consistência eventual">
+
+Se uma regra envolve dois agregados, um deles é atualizado depois, em outra transação, em geral disparada por um evento. O capítulo 11 trata disso.
+
+</Etapa>
+</Fluxo>
+
+`Cliente`, `Plano`, `Pedido` e `Prato` viraram quatro agregados separados, ligados por identificadores.
+
+## Onde guardar tudo isso
+
+Faltava decidir como os agregados iam e voltavam do banco de dados. Até ali, as consultas SQL estavam espalhadas: a tela do site montava uma, o relatório da cozinha montava outra, e a consulta "pedidos abertos de um cliente" existia em cinco versões levemente diferentes.
+
+Havia também um problema mais sutil. As classes do domínio conheciam nomes de tabelas e de colunas. Testar a regra do pedido exigia subir um banco de dados, e mudar uma coluna de lugar quebrava regra de negócio.
+
+### Repositório: a ilusão de uma coleção
+
+A saída foi dar ao domínio uma interface que finge ser uma coleção guardada na memória.
+
+```java
+interface RepositorioDePedidos {
+  Optional<Pedido> buscar(PedidoId id);
+  List<Pedido> abertosDe(ClienteId cliente);
+  void salvar(Pedido pedido);
+}
+```
+
+O domínio só conhece essa interface, escrita na linguagem do negócio. O SQL fica numa classe de fora, que implementa a interface e pode ser trocada sem que nenhuma regra perceba. Nos testes, entra no lugar dela uma implementação que guarda tudo numa lista.
+
+Duas regras mantêm o repositório honesto. Existe **um repositório por agregado**, e não por tabela: não há `RepositorioDeItens`, porque item só existe dentro de pedido. E o repositório sempre devolve o **agregado inteiro**, pronto para garantir as próprias invariantes.
+
+<Conceito termo="Repositório" original="Repository">
+
+Objeto que guarda e recupera agregados, escondendo a tecnologia de armazenamento atrás de uma interface com cara de coleção. A interface pertence ao domínio, e a implementação pertence à infraestrutura.
+
+</Conceito>
+
+<VidaReal titulo="O balcão da biblioteca">
+
+Numa biblioteca de acervo fechado, você entrega a ficha no balcão e recebe o livro. Tanto faz se ele estava na estante do terceiro andar, num depósito em outro prédio ou voltando da restauração. O bibliotecário esconde a logística, e o leitor pensa só em livros. O repositório faz esse papel de balcão para os agregados.
+
+</VidaReal>
+
+### Fábrica: quando criar dá trabalho
+
+Contratar um plano exige mais que um `new Plano()`. É preciso conferir se o CEP está na área de entrega, calcular o preço pela quantidade semanal, definir o primeiro dia de entrega respeitando o corte e gerar os pedidos da primeira semana. Espalhar esses passos por todo lugar que cria um plano seria repetir o erro do capítulo 3.
+
+Quando a criação de um agregado tem regra, ela ganha um lugar próprio, a **fábrica** (*Factory*). Pode ser uma classe dedicada ou um método com nome do negócio, como `Plano.contratar(cliente, marmitasPorSemana, cep)`. Quem chama recebe um plano completo e válido, sem saber como ele foi montado.
+
+### Serviço de domínio: a regra que não é de ninguém
+
+O frete da Marmitaria depende do pedido (peso e quantidade), da zona de entrega (distância e pedágio) e da janela escolhida (horário de pico custa mais). Não faz sentido o `Pedido` conhecer pedágios, nem a `ZonaDeEntrega` conhecer marmitas.
+
+Para regras assim, que são do negócio mas não pertencem naturalmente a nenhuma entidade, existe o **serviço de domínio** (*Domain Service*): um objeto sem estado, com nome tirado da linguagem ubíqua, que recebe os objetos envolvidos e devolve o resultado.
+
+```java
+class CalculadoraDeFrete {
+  Dinheiro calcular(
+      Pedido pedido,
+      ZonaDeEntrega zona,
+      JanelaDeEntrega janela) {
+    // regra de negócio pura,
+    // sem banco e sem tela
+  }
+}
+```
+
+<Cuidado titulo="Serviço de domínio não é depósito de regra">
+
+Se toda regra vai parar num serviço, o modelo voltou a ser anêmico por outro caminho. A primeira tentativa é sempre pôr o comportamento na entidade ou no objeto de valor. O serviço de domínio fica para a regra que cruza vários objetos.
+
+</Cuidado>
+
+## A troca de gateway que virou reforma
+
+A operadora de pagamentos aumentou a taxa, e a Bia negociou uma melhor com a concorrente. Pediu a troca ao Caio, que estimou uma semana e levou dois meses.
+
+A biblioteca da operadora antiga era chamada de dentro das regras de pedido, de plano e de cobrança. Os códigos de retorno dela (`"AUTHORIZED"`, `"02"`, `"chargeback_pending"`) apareciam em `if` no meio do domínio. Trocar de fornecedor exigiu reler regra por regra, e três delas quebraram no caminho.
+
+O negócio da Marmitaria não tinha mudado em nada: as mesmas marmitas, os mesmos planos. Mudou um detalhe de tecnologia, e ele derrubou regra de negócio porque os dois estavam costurados juntos.
+
+### A saída: o domínio no centro
+
+A reorganização separou o código em três regiões e impôs uma regra de dependência entre elas.
+
+<Figura legenda="O domínio no centro e a tecnologia do lado de fora. A mesma ideia aparece nos livros como arquitetura hexagonal, ou portas e adaptadores, nome dado por Alistair Cockburn em 2005.">
+<Camadas />
+</Figura>
+
+No centro fica o **domínio**: entidades, objetos de valor, agregados, serviços de domínio e as interfaces de que eles precisam. Ele não importa nenhuma biblioteca de banco, de web ou de pagamento.
+
+Em volta fica a **aplicação**, com os casos de uso. Um serviço de aplicação é um roteiro curto: carrega o agregado, pede que ele faça o trabalho, salva e avisa quem precisa. Ele coordena, e a decisão fica com o domínio.
+
+```java
+class FecharPedido {
+  private final RepositorioDePedidos pedidos;
+  private final CobradorDePagamentos cobrador;
+
+  void executar(PedidoId id) {
+    Pedido pedido =
+        pedidos.buscar(id).orElseThrow();
+    pedido.fechar();  // a regra está aqui
+    cobrador.cobrar(
+        pedido.id(), pedido.total());
+    pedidos.salvar(pedido);
+  }
+}
+```
+
+Por fora fica a **infraestrutura**: telas, banco de dados, fila de mensagens, a biblioteca da operadora. Cada peça de infraestrutura é um **adaptador**, que implementa uma interface definida do lado de dentro, a **porta**. `CobradorDePagamentos` é uma porta, e `CobradorDaOperadoraX` é um adaptador.
+
+O que segura tudo é a direção das dependências: quem está fora conhece quem está dentro, e nunca o contrário. Trocar de operadora passou a significar escrever um adaptador novo. Um ano depois a Bia trocou de fornecedor pela segunda vez, e a troca levou três dias.
+
+Serviço de aplicação e serviço de domínio vivem sendo confundidos.
+
+| | Serviço de aplicação | Serviço de domínio |
+| --- | --- | --- |
+| O que faz | Coordena um caso de uso | Executa uma regra de negócio |
+| Tem regra de negócio? | Não | Sim |
+| Conhece transação e repositório? | Sim | Em geral, não |
+| Exemplo | <code>Fechar<wbr />Pedido</code> | <code>Calculadora<wbr />DeFrete</code> |
+
+<VidaReal titulo="A tomada e o adaptador de viagem">
+
+O seu notebook não sabe se a energia vem de uma hidrelétrica, de uma placa solar ou de um gerador a diesel. Ele conhece um formato de tomada e uma tensão. Quando você viaja para um país com outro padrão, não abre o notebook para reformar a fonte: compra um adaptador. A tomada é a porta, e o notebook é o domínio, que segue trabalhando sem saber que mudou de país.
+
+</VidaReal>
+
+<ParaGuardar rotulo="Onde estamos">
+
+Tudo o que apareceu até aqui é o chamado **DDD tático**: os blocos de construção de um modelo dentro de um sistema. Entidade, objeto de valor, agregado, repositório, fábrica, serviço de domínio e a arquitetura que os protege.
+
+Daqui em diante o problema muda de tamanho. A dificuldade passa a ser a convivência de **vários modelos e várias equipes**, assunto do **DDD estratégico**. O próprio Evans já comentou em palestras que, se reescrevesse o livro, traria essa parte para o começo, porque nela estão as decisões mais caras de errar.
+
+</ParaGuardar>
+
+## A reunião do "o que é um prato?"
+
+Três anos depois do caderno, a Marmitaria tinha três cozinhas em duas cidades, quarenta funcionários e quatro equipes de desenvolvimento. A Bia contratou a Lívia, uma arquiteta experiente, para organizar a casa. Na primeira semana ela abriu a classe `Prato` e contou 74 campos.
+
+O marketing cuidava do nome e da foto. A Dona Neide usava o tempo de preparo e a estação da cozinha. A equipe de nutrição tinha posto ali calorias, proteínas e alergênicos, a logística tinha posto peso, volume e a marcação "frágil", e o Rafa, o código fiscal e a alíquota. Cada equipe tinha acrescentado os seus campos, e cada alteração de uma quebrava a tela de outra. Na semana anterior, a nutrição tinha tornado obrigatório o campo de alergênicos, e a cozinha passou um dia sem conseguir cadastrar um prato de teste.
+
+A Lívia marcou uma reunião com um representante de cada área e fez uma pergunta só: *o que é um prato?*
+
+- Para o marketing, prato era **o que aparece no cardápio**: nome apetitoso, foto, descrição, preço.
+- Para a cozinha, prato era **uma ficha técnica**: ingredientes, quantidades, modo de preparo, tempo.
+- Para a nutrição, prato era **uma tabela nutricional**: calorias, proteínas, restrições.
+- Para a logística, prato era **um volume**: peso, dimensões da embalagem, cuidados no transporte.
+
+A discussão sobre quem estava certo durou meia hora, até a Lívia dizer que todos estavam. As quatro definições eram corretas, cada uma dentro do seu departamento. O erro era do software, que tentava espremer as quatro numa classe só.
+
+### A saída: cada modelo no seu território
+
+Até ali, a linguagem ubíqua parecia a promessa de um dicionário único para a empresa inteira. A reunião mostrou o limite da ideia. Uma empresa de verdade tem vários vocabulários, e a mesma palavra muda de sentido conforme a sala. Forçar um significado único dá em classe de 74 campos.
+
+O DDD resolve isso traçando fronteiras. Dentro de cada fronteira vale um modelo e uma linguagem, sem ambiguidade. Fora dela, a mesma palavra pode significar outra coisa.
+
+<Caixas colunas={3}>
+<Caixa rotulo="Contexto Cardápio" titulo="Prato">
+
+- nome e descrição
+- foto
+- preço
+- disponível na semana?
+
+</Caixa>
+<Caixa rotulo="Contexto Cozinha" titulo="Prato" cor="menta">
+
+- ingredientes
+- tempo de preparo
+- estação
+- rendimento
+
+</Caixa>
+<Caixa rotulo="Contexto Entregas" titulo="Prato" cor="ambar">
+
+- peso
+- volume da embalagem
+- frágil?
+- validade fora da geladeira
+
+</Caixa>
+</Caixas>
+
+Os três modelos têm o mesmo nome e compartilham uma coisa só, o identificador do prato. Cada equipe cuida do seu modelo, muda quando precisa e não quebra o dos outros.
+
+<Conceito termo="Contexto delimitado" original="Bounded Context">
+
+Fronteira explícita dentro da qual um modelo de domínio é válido e a linguagem ubíqua tem **um significado só**. Fora da fronteira, os mesmos termos podem ter outro sentido. Na prática, costuma corresponder a um módulo, um serviço ou um sistema, com o próprio código e, de preferência, os próprios dados.
+
+</Conceito>
+
+<VidaReal titulo="Você, segundo cada órgão">
+
+Para a Receita Federal você é um **contribuinte**: renda, bens, dependentes. Para o INSS, um **segurado**: tempo de contribuição, salários, benefícios. Para a Justiça Eleitoral, um **eleitor**: zona, seção, situação do título. Para o SUS, um **usuário**: vacinas, atendimentos, cartão nacional de saúde. Para o seu banco, um **correntista**.
+
+É a mesma pessoa, e ninguém propõe juntar tudo num cadastro único com trezentos campos. Cada órgão mantém o modelo que serve ao seu trabalho, com vocabulário próprio, e o que liga um ao outro é um identificador, o CPF. Cada um deles é um contexto delimitado.
+
+</VidaReal>
+
+Algumas pistas ajudam a achar onde passa uma fronteira:
+
+- a mesma palavra ganha significados diferentes conforme quem fala;
+- um grupo de regras muda por motivos e em ritmos diferentes do resto;
+- existe uma equipe ou um departamento que é dono natural daquele assunto;
+- uma parte dos dados só interessa a uma área.
+
+### Contexto delimitado não é microsserviço
+
+Antes de a Lívia chegar, a equipe já tinha tentado resolver o aperto dividindo o sistema. A divisão foi feita por substantivo: um serviço de clientes, um serviço de pratos, um serviço de pedidos, cada um com o seu banco, conversando pela rede.
+
+Qualquer funcionalidade nova (um cupom de desconto, por exemplo) exigia alterar os três serviços e publicá-los juntos, na ordem certa. A Marmitaria tinha trocado um sistema grande por um sistema grande espalhado em três máquinas, com os defeitos dos dois mundos. É o que se costuma chamar de **monólito distribuído**.
+
+O corte tinha sido feito no lugar errado. A fronteira boa separa **capacidades do negócio** (vender, preparar, entregar, cobrar), cada uma com o seu modelo completo e, por isso, com pouca conversa atravessando a divisa. "Cliente" e "prato" são dados que todas as capacidades usam, e cortar por eles garante que tudo dependa de tudo.
+
+O contexto delimitado é uma fronteira de **modelo**. Ele pode ser implantado como microsserviço e é o melhor critério para decidir onde um microsserviço começa e termina. Pode também ser um módulo bem isolado dentro de um sistema único, o **monólito modular**. Foi o caminho que a Lívia escolheu: primeiro acertar as fronteiras no código, e só separar em serviços o que tivesse motivo para rodar separado.
+
+## Quatro meses construindo um login
+
+Com as fronteiras desenhadas, a Lívia quis saber onde as equipes gastavam o tempo, e a resposta a preocupou.
+
+Uma equipe tinha passado quatro meses construindo um sistema próprio de login, com recuperação de senha e autenticação em duas etapas. Outra mantinha um disparador de e-mails feito em casa. Enquanto isso, a peça que fazia a Marmitaria ser a Marmitaria estava largada. O **montador de cardápio** cruzava a meta nutricional de cada cliente, as restrições alimentares, o que ele já tinha comido na semana e a capacidade de cada cozinha para sugerir as marmitas do plano. Era um arquivo de 3 mil linhas de `if` encadeado, sem dono, em que ninguém tinha coragem de mexer.
+
+O cliente escolhia a Marmitaria porque o cardápio da semana vinha certo para a dieta dele, e ninguém escolhia pela tela de login. O melhor esforço da empresa estava indo para o lugar errado.
+
+### A saída: separar o que diferencia do que só precisa funcionar
+
+O DDD divide o domínio de uma empresa em **subdomínios** e os classifica em três tipos, porque cada tipo pede um investimento diferente.
+
+<Caixas colunas={3}>
+<Caixa rotulo="Principal" titulo="Onde a empresa ganha o jogo">
+
+É o diferencial competitivo, complexo e em mudança constante.
+
+**Na Marmitaria:** montagem de cardápio e planos.
+
+**O que fazer:** construir em casa, com as melhores pessoas e todo o rigor do DDD.
+
+</Caixa>
+<Caixa rotulo="De suporte" titulo="Necessário, sem brilho" cor="menta">
+
+Específico do negócio, mas simples. Ninguém escolhe a empresa por causa dele.
+
+**Na Marmitaria:** cadastro de pratos, áreas de entrega.
+
+**O que fazer:** solução simples, muitas vezes um CRUD.
+
+</Caixa>
+<Caixa rotulo="Genérico" titulo="Igual em toda empresa" cor="cinza">
+
+Problema já resolvido pelo mercado, sem nada de particular.
+
+**Na Marmitaria:** login, pagamentos, e-mail, nota fiscal.
+
+**O que fazer:** comprar pronto ou contratar um serviço.
+
+</Caixa>
+</Caixas>
+
+A Lívia trocou o login caseiro por um serviço de autenticação, o disparador de e-mails por um fornecedor, e deslocou as duas pessoas mais experientes para o montador de cardápio. Foi nele que o agregado `Plano` foi redesenhado com calma, com a Bia na sala.
+
+<Conceito termo="Domínio principal" original="Core Domain">
+
+O subdomínio que diferencia a empresa dos concorrentes e justifica o maior investimento de modelagem. Os outros dois tipos são o **subdomínio de suporte** (*Supporting Subdomain*) e o **subdomínio genérico** (*Generic Subdomain*).
+
+</Conceito>
+
+<VidaReal titulo="O restaurante não fabrica o próprio fogão">
+
+Um bom restaurante compra o fogão, contrata a energia elétrica e terceiriza a contabilidade. São coisas que precisam funcionar e que outra empresa faz melhor. A receita e a mão do cozinheiro ele não entrega a ninguém, porque é por elas que o cliente volta. Decidir o que comprar e o que fazer em casa é a mesma triagem entre genérico e principal.
+
+</VidaReal>
+
+**Subdomínio** é uma fatia do **problema**: existe no negócio, com ou sem software. **Contexto delimitado** é uma fatia da **solução**: é uma decisão de projeto sobre onde cada modelo vive. O ideal é um contexto para cada subdomínio, mas sistema legado raramente respeita essa conta.
+
+## Vizinhos: como os contextos conversam
+
+Separar os contextos encerrou a briga pela classe `Prato` e abriu a pergunta seguinte. Pedidos precisa do preço que está em Cardápio. Cozinha precisa saber o que foi pedido. Fiscal precisa emitir nota do que foi pago. As fronteiras existem, e os modelos continuam precisando trocar informação.
+
+O jeito como dois contextos se relacionam depende menos de tecnologia do que de poder: quem depende de quem, e quanto cada lado consegue influenciar o outro. O DDD dá nome às situações mais comuns, e o desenho que reúne todas elas é o **mapa de contextos** (*Context Map*).
+
+<Figura legenda="Mapa de contextos da Marmitaria. A seta sai de quem fornece e chega em quem consome. As caixas tracejadas são sistemas de fora da empresa.">
+<MapaDeContextos />
+</Figura>
+
+A direção tem vocabulário próprio. O contexto que fornece fica **a montante** (*upstream*), como a nascente de um rio, e o que consome fica **a jusante** (*downstream*). O que acontece a montante desce e afeta quem está abaixo, e o contrário não vale.
+
+### 1. Parceria
+
+As equipes de Assinaturas e Cardápio dependem uma da outra nos dois sentidos: plano novo exige cardápio novo, e vice-versa. Elas planejam juntas, publicam juntas e, se uma atrasa, a outra espera. É a **parceria** (*Partnership*), que funciona enquanto as duas equipes conversam todo dia.
+
+### 2. Núcleo compartilhado
+
+Assinaturas e Pedidos usam o mesmo `Dinheiro`, o mesmo `Cep` e a mesma `JanelaDeEntrega`. Em vez de duplicar, as equipes mantêm esse pedaço de código em comum, o **núcleo compartilhado** (*Shared Kernel*). Ninguém o altera sem combinar com o outro, e por isso ele precisa ser pequeno.
+
+### 3. Cliente-fornecedor
+
+A Cozinha consome os pedidos fechados que o contexto de Pedidos produz. Pedidos está a montante e poderia mudar o formato dos dados sem avisar. No relacionamento **cliente-fornecedor** (*Customer-Supplier*), o fornecedor inclui as necessidades do cliente no próprio planejamento: a Cozinha pede, Pedidos negocia prazo e entrega.
+
+### 4. Camada anticorrupção
+
+O gateway de pagamento é uma empresa de fora, com um modelo próprio: `charge`, `payment_intent`, dezenas de códigos de status. A Marmitaria não manda nele, e já tinha aprendido no capítulo 7 o que acontece quando esse vocabulário vaza para dentro.
+
+A proteção é uma **camada anticorrupção** (*Anticorruption Layer*, ou ACL): um tradutor na fronteira, que conversa com o gateway na língua dele e entrega ao contexto de Pagamentos objetos na língua da casa. O gateway responde `"status": "02"`, e o domínio recebe `PagamentoRecusado`, com o motivo `SALDO_INSUFICIENTE`.
+
+A mesma técnica cercou o sistema de fim de semana do Caio, que continuava vivo, cuidando dos cupons de desconto. Ninguém o reescreveu. Ele ganhou uma camada anticorrupção em volta, e os contextos novos passaram a falar com ele por meio dela.
+
+### 5. Conformista
+
+Para emitir nota fiscal eletrônica, o contexto Fiscal precisa mandar à Secretaria da Fazenda um arquivo XML num formato definido em manual, campo por campo. Não há negociação: se o arquivo foge do padrão, a nota é rejeitada. Quando o lado a montante não vai se adaptar a você e o modelo dele é aceitável, sai mais barato ser **conformista** (*Conformist*) e adotar o modelo dele como está.
+
+### 6. Caminhos separados
+
+O relógio de ponto do RH não troca informação com nada. Alguém sugeriu integrá-lo às escalas da cozinha, e a integração custaria mais do que o benefício. A decisão de não integrar também é um padrão, os **caminhos separados** (*Separate Ways*).
+
+### Do outro lado do balcão
+
+A nota fiscal mostra mais dois padrões, vistos pelo lado de quem fornece. A Sefaz atende milhões de empresas e não tem como negociar com cada uma. Então oferece o mesmo serviço, com o mesmo protocolo, para todo mundo: um **serviço de host aberto** (*Open Host Service*). E o formato dos dados é documentado e público, uma **linguagem publicada** (*Published Language*) que qualquer sistema pode aprender a falar.
+
+<VidaReal titulo="A nota fiscal eletrônica e o Pix">
+
+A NF-e é talvez o maior exemplo brasileiro desses dois padrões. O leiaute do XML é nacional e está descrito no Manual de Orientação do Contribuinte. Um sistema de qualquer fabricante que gere o arquivo naquele formato consegue autorizar nota em qualquer estado, e por isso existem centenas de emissores diferentes funcionando com o mesmo fisco.
+
+O Pix segue a mesma lógica. O Banco Central publicou as regras e o padrão de comunicação, e os bancos, dos maiores às fintechs, implementaram a mesma linguagem. Do lado de cada banco, a posição é a do conformista: ninguém negocia o formato do Pix.
+
+</VidaReal>
+
+Cada padrão tem um parente fora do software.
+
+| Padrão | A relação | No dia a dia |
+| --- | --- | --- |
+| Parceria | Dois contextos que só avançam juntos | Dupla de vôlei de praia |
+| Núcleo compartilhado | Um pedaço de modelo mantido em comum | O muro entre dois vizinhos |
+| Cliente-fornecedor | A jusante pede, a montante planeja | A padaria e o fornecedor de farinha |
+| Conformista | A jusante adota o modelo de cima | Declarar imposto no programa da Receita |
+| Camada anticorrupção | A jusante traduz para se proteger | O intérprete numa negociação |
+| Serviço de host aberto | A montante oferece um serviço igual para todos | O guichê de atendimento |
+| Linguagem publicada | Formato comum e documentado | O formulário padrão |
+| Caminhos separados | Sem integração | Cada um no seu táxi |
+
+### As equipes desenham o sistema
+
+O mapa de contextos da Marmitaria ficou parecido com o organograma, e isso tem explicação antiga. Em 1968, Melvin Conway observou que as organizações projetam sistemas que copiam a sua própria estrutura de comunicação. Quatro equipes que mal se falam produzem quatro pedaços que mal se encaixam.
+
+A **Lei de Conway** costuma ser usada a favor: se você quer contextos independentes, monte equipes independentes, cada uma dona de um contexto. A Lívia reorganizou as equipes de acordo com o mapa. A classe `Prato` de 74 campos tinha sido o resultado de quatro equipes donas da mesma coisa.
+
+## O método que ligava para todo mundo
+
+Sexta-feira, 19h, pico de pedidos. O fornecedor de e-mail da Marmitaria saiu do ar por quarenta minutos, e durante esses quarenta minutos nenhum pagamento foi confirmado.
+
+A ligação entre e-mail e pagamento estava num método que tinha crescido uma linha por vez, ao longo de três anos:
+
+```java
+void confirmarPagamento(PedidoId id) {
+  Pedido pedido =
+      pedidos.buscar(id).orElseThrow();
+  pedido.marcarComoPago();
+  pedidos.salvar(pedido);
+
+  cozinha.incluirNaFila(pedido);
+  entregas.reservarJanela(pedido);
+  fiscal.emitirNota(pedido);
+  fidelidade.somarPontos(pedido);
+  email.enviarConfirmacao(pedido); // travou
+}
+```
+
+Cada linha tinha sido um pedido razoável de alguém. O resultado era um método do contexto de Pagamentos que conhecia cinco outros contextos e dependia de todos estarem no ar. Quando o último falhava, a transação inteira voltava atrás, e o cliente via "pagamento não confirmado" depois de já ter sido cobrado. E cada reação nova (o marketing queria um aviso no celular) exigia mexer de novo no código de Pagamentos.
+
+### A saída: contar o que aconteceu
+
+A Lívia propôs inverter a relação. Pagamentos deixa de mandar cada um fazer a sua parte e passa a anunciar um fato: o pedido foi pago. Quem tiver interesse escuta e reage.
+
+<Figura legenda="Pagamentos publica o evento e termina o seu trabalho. Ele não sabe quantos ouvintes existem, e outros podem ser ligados sem que ele mude.">
+<Eventos />
+</Figura>
+
+```java
+record PedidoPago(
+    PedidoId pedido,
+    Dinheiro valor,
+    Instant quando) {}
+```
+
+```java
+void confirmarPagamento(PedidoId id) {
+  Pedido pedido =
+      pedidos.buscar(id).orElseThrow();
+  pedido.marcarComoPago();
+  pedidos.salvar(pedido);
+  eventos.publicar(new PedidoPago(
+      pedido.id(),
+      pedido.total(),
+      Instant.now()));
+}
+```
+
+O fato anunciado é um **evento de domínio**. Ele tem um nome no passado, tirado da linguagem ubíqua (`PedidoPago`, e não `AtualizacaoDePedido`), e carrega os dados de que os ouvintes precisam. Também é imutável, porque o passado não se corrige: se o pagamento for estornado, isso é outro evento, `PagamentoEstornado`.
+
+<Conceito termo="Evento de domínio" original="Domain Event">
+
+Registro de algo relevante para o negócio **que já aconteceu**. É nomeado no passado, é imutável e pode ser publicado para outros agregados e outros contextos reagirem. É a principal forma de integrar contextos sem que um conheça o outro.
+
+</Conceito>
+
+<VidaReal titulo="O painel de senhas">
+
+Num laboratório, o atendente não sai pela sala procurando o dono da senha 42. Ele aperta um botão, o painel mostra o número, e quem tem a senha 42 se levanta. O atendente não sabe quem é, quantas pessoas estão olhando, nem se alguém da recepção também acompanha o painel para medir o movimento: ele só anuncia. Publicar um evento funciona igual: quem anuncia fica livre, e quem se interessa se organiza.
+
+</VidaReal>
+
+Na prática, costuma-se separar dois usos. O evento que circula **dentro** de um contexto pode ser rico e mudar à vontade, porque só a própria equipe o consome. O que **atravessa a fronteira** para outros contextos, chamado de evento de integração, é um contrato: leva só o necessário e muda com cuidado, porque há gente de fora dependendo do formato.
+
+### O preço: nem tudo acontece na mesma hora
+
+A liberdade tem custo. Antes, quando `confirmarPagamento` terminava, a nota estava emitida e os pontos estavam somados. Agora, por alguns segundos, o pedido está pago e os pontos ainda não apareceram. O sistema passa por um intervalo em que as partes ainda não concordam, e depois se acerta. Isso se chama **consistência eventual**.
+
+Para a maioria das regras de negócio esse intervalo é aceitável, e a pergunta a fazer ao especialista é: *o que acontece se isso demorar um minuto?* A Bia respondeu que os pontos de fidelidade podiam demorar um dia inteiro, e a fila da cozinha, não mais que alguns segundos. Essa resposta é uma regra de negócio como outra qualquer.
+
+<VidaReal titulo="O boleto que compensa depois">
+
+Você paga um boleto às 22h de uma sexta. O aplicativo do banco mostra "pago" na hora, o dinheiro sai da conta, e a loja só fica sabendo no dia útil seguinte. Durante um fim de semana inteiro, os dois sistemas discordam sobre a sua dívida, e ninguém acha isso um defeito. O sistema financeiro convive há décadas com consistência eventual, porque as regras preveem o intervalo.
+
+</VidaReal>
+
+Quem adota eventos precisa lidar com três problemas conhecidos, cada um com a sua técnica:
+
+- **O evento não pode se perder.** Se o sistema salva o pedido e cai antes de publicar, a cozinha nunca fica sabendo. A técnica mais comum é a *transactional outbox*: o evento é gravado numa tabela, na mesma transação do agregado, e um processo separado o publica depois.
+- **O evento pode chegar duas vezes.** Por isso o ouvinte precisa ser **idempotente**: receber `PedidoPago` de novo não pode somar os pontos de novo.
+- **Processo longo precisa de plano de volta.** Se o pagamento foi aprovado e a cozinha descobre que não tem capacidade, não existe transação única para desfazer tudo. Uma **saga** encadeia os passos e define uma **ação de compensação** para cada um, como o estorno. É o que a agência de viagens faz quando o hotel cai depois de a passagem estar emitida: como ninguém volta no tempo, cancela-se a passagem.
+
+## Uma parede, post-its laranja e a Dona Neide
+
+Os eventos trouxeram um efeito colateral bom. Todo mundo conseguia falar do negócio como uma sequência de fatos ("pedido fechado", "pagamento aprovado", "preparo iniciado"), inclusive quem nunca tinha visto uma linha de código.
+
+A Lívia aproveitou. Reservou uma sala com uma parede livre, forrou-a de papel, comprou post-its de várias cores e chamou a Bia, a Dona Neide, o Rafa, duas atendentes e os desenvolvedores. A instrução foi uma só: cada um escreve em post-it laranja, com o verbo no passado, tudo o que acontece na Marmitaria, e cola na parede em ordem de tempo.
+
+Essa oficina se chama **Event Storming** e foi criada pelo italiano Alberto Brandolini por volta de 2013. Depois dos eventos, o grupo acrescenta outras cores: o comando que provocou cada evento, quem deu o comando, as regras automáticas e os sistemas de fora.
+
+<Figura legenda="Um trecho da parede. A leitura segue a ordem do tempo, da esquerda para a direita e de cima para baixo.">
+<PostIts />
+</Figura>
+
+A descoberta da tarde saiu de um post-it vermelho. Os desenvolvedores tinham escrito "Pagamento aprovado" seguido de "Pedido confirmado", como se fossem quase a mesma coisa. A Dona Neide discordou em voz alta:
+
+> Pagou não quer dizer que eu vou fazer. Depois do corte das dez, o que entra fica para o outro dia. E se a cozinha lotou antes das dez, também fica.
+
+Ninguém da tecnologia sabia que o corte podia fechar antes do horário. No sistema, o corte era um horário fixo numa tela de configuração. Na cozinha, era uma decisão que a Dona Neide tomava olhando o estoque e a equipe do dia. Havia um conceito inteiro do negócio, com dono, regra e consequências, que nunca tinha chegado ao código: a **capacidade da cozinha**. Por causa dele, uma vez por mês a Marmitaria vendia mais do que conseguia produzir.
+
+O modelo ganhou um evento novo, `CorteEncerrado`, que a cozinha podia disparar a qualquer momento, e o contexto de Pedidos passou a reagir a ele.
+
+Evans chama esse trabalho de **destilar conhecimento** (*knowledge crunching*): especialistas e desenvolvedores moendo juntos o que sabem, até sobrar um modelo que os dois reconhecem. A parede de post-its é um jeito eficiente de fazer isso em uma tarde. Os agrupamentos que aparecem nela (eventos que usam as mesmas palavras e são discutidos pelas mesmas pessoas) costumam indicar por onde passam as fronteiras dos contextos delimitados.
+
+## O relatório do Rafa e o extrato do banco
+
+Faltava atender o Rafa, que queria um painel com o faturamento por cozinha, por plano e por semana. A primeira versão carregava os agregados `Pedido` um por um, somava os totais e levava quatro minutos para abrir.
+
+Agregados são desenhados para decidir. Eles carregam tudo de que precisam para proteger as invariantes, e isso vira desperdício quando a pergunta é só "quanto vendemos em novembro?".
+
+### CQRS: um modelo para escrever, outro para ler
+
+A solução foi parar de usar o mesmo modelo para as duas coisas.
+
+<Comparativo>
+<Lado titulo="Lado da escrita" tipo="lilas">
+
+Recebe **comandos**: fechar pedido, pausar plano.
+
+Usa os agregados e garante as regras.
+
+Feito para a consistência.
+
+</Lado>
+<Lado titulo="Lado da leitura" tipo="positivo">
+
+Responde **consultas**: faturamento do mês, pedidos do dia.
+
+Usa tabelas prontas para cada tela, atualizadas pelos eventos.
+
+Feito para a velocidade.
+
+</Lado>
+</Comparativo>
+
+A cada `PedidoPago`, um ouvinte soma o valor numa tabela `faturamento_por_cozinha`. O painel do Rafa lê essa tabela e abre em menos de um segundo. Esse desenho se chama **CQRS** (*Command Query Responsibility Segregation*, ou segregação de responsabilidade entre comandos e consultas).
+
+<VidaReal titulo="O cardápio e a ficha técnica">
+
+O restaurante tem dois documentos sobre o mesmo prato. A ficha técnica, na cozinha, tem gramas, temperaturas e ordem de preparo, e serve para fazer. O cardápio, no salão, tem um nome, uma frase e um preço, e serve para escolher. Ninguém entrega a ficha técnica ao cliente nem cozinha pelo cardápio. São dois modelos da mesma coisa, cada um bom para um uso.
+
+</VidaReal>
+
+### Event Sourcing: guardar os fatos, e não só o resultado
+
+Um passo adiante, que a Marmitaria adotou apenas no contexto de Assinaturas, é o **Event Sourcing**. Em vez de guardar o estado atual do plano (ativo, 5 marmitas, R$ 320), o sistema guarda todos os eventos que aconteceram com ele: contratado, pausado, retomado, quantidade alterada. O estado atual é calculado relendo a sequência.
+
+<VidaReal titulo="O extrato bancário">
+
+O seu saldo é a soma de todos os lançamentos da conta desde a abertura. Se houver dúvida sobre ele, o extrato explica como se chegou ao número, lançamento por lançamento. E um erro não é apagado: é corrigido com um lançamento de estorno. A contabilidade trabalha assim há séculos, e o Event Sourcing aplica a mesma ideia a um agregado.
+
+</VidaReal>
+
+A vantagem para Assinaturas era o histórico completo: quando um cliente reclamava do preço, dava para ver cada mudança que o plano sofreu, e quando. O custo é a complexidade, que é alta.
+
+<Cuidado titulo="Nada disso é obrigatório">
+
+CQRS e Event Sourcing são padrões que combinam com DDD e não fazem parte da definição dele. Dá para aplicar DDD inteiro com um banco relacional comum e um modelo só. Use os dois onde a dor justificar, um contexto por vez.
+
+</Cuidado>
+
+## Quando não usar nada disso
+
+O sistema de ponto do RH da Marmitaria continua sendo um CRUD comprado pronto. O cadastro de áreas de entrega é uma tela com uma tabela atrás. Ninguém desenhou agregados para eles, e os dois funcionam.
+
+O DDD cobra caro: exige tempo dos especialistas do negócio, desenvolvedores experientes, mais classes e mais conversa. O retorno aparece onde as regras são complicadas e mudam com frequência. Fora desse terreno, ele só deixa o simples mais difícil.
+
+Algumas perguntas ajudam a decidir, contexto por contexto:
+
+- **As regras do negócio são complexas?** Se o sistema basicamente guarda e mostra dados, um CRUD atende.
+- **Isso faz parte do domínio principal?** Se é genérico, compre. Se é de suporte, simplifique.
+- **Há especialistas disponíveis para conversar?** Sem acesso a quem entende do negócio, não existe linguagem ubíqua, e sobra só nomenclatura.
+
+Mesmo onde o DDD cabe, alguns tropeços são comuns, e a Marmitaria cometeu todos.
+
+| Tropeço | Como aparece | O que fazer |
+| --- | --- | --- |
+| DDD de fachada | Pastas chamadas `domain` e `repository`, com entidades anêmicas dentro | Começar pela linguagem e pelas regras, antes da estrutura de pastas |
+| Só o lado tático | Agregados caprichados dentro de um modelo único para a empresa inteira | Desenhar primeiro os contextos delimitados |
+| Agregado gigante | Carregar o cliente para alterar um item de pedido | Agregados pequenos, ligados por identificador |
+| Linguagem traduzida | A cozinha fala "corte" e o código diz <code>deadline_<wbr />config</code> | Usar no código a palavra que o negócio usa |
+| Microsserviço por substantivo | Serviço de cliente, serviço de produto, serviço de pedido | Cortar por capacidade do negócio |
+| Evento que não diz nada | <code>Pedido<wbr />Atualizado</code>, com o registro inteiro dentro | Nomear o fato: <code>Pedido<wbr />Pago</code>, <code>Plano<wbr />Pausado</code> |
+
+## O mapa de bolso
+
+A Marmitaria da Bia hoje entrega em seis cidades. O Caio lidera o contexto de Assinaturas, a Dona Neide participa de toda oficina de modelagem, e o caderno de capa dura está emoldurado na parede do escritório.
+
+Cada peça do DDD entrou nessa história para resolver um problema. Volte a esta tabela quando esquecer para que serve cada uma.
+
+| Quando o problema é | A peça do DDD | Para lembrar |
+| --- | --- | --- |
+| Negócio e código usam palavras diferentes | Linguagem ubíqua | Alfa, Bravo, Charlie |
+| A mesma regra copiada em vários lugares | Modelo rico | A trava do micro-ondas |
+| Número solto fazendo papel de conceito | Objeto de valor | A nota de R$ 50 |
+| É preciso saber "qual", e não "quanto" | Entidade | A cliente que mudou de nome |
+| Dados relacionados ficam inconsistentes | Agregado e raiz | A portaria do prédio |
+| SQL espalhado pelo domínio | Repositório | O balcão da biblioteca |
+| Criar um objeto exige muitas regras | Fábrica | A contratação do plano |
+| A regra não pertence a nenhuma entidade | Serviço de domínio | O cálculo do frete |
+| Trocar tecnologia quebra regra de negócio | Camadas, portas e adaptadores | O adaptador de tomada |
+| Uma palavra com vários significados | Contexto delimitado | Contribuinte, segurado, eleitor |
+| Esforço gasto no que não diferencia | Subdomínios | O restaurante e o fogão |
+| Modelo de fora contaminando o seu | Camada anticorrupção | O intérprete |
+| O fornecedor não vai mudar por você | Conformista | O programa do imposto de renda |
+| Um método que chama o sistema inteiro | Evento de domínio | O painel de senhas |
+| Ninguém conhece o negócio de ponta a ponta | Event Storming | A parede de post-its |
+| Consultas lentas sobre agregados | CQRS | O cardápio e a ficha técnica |
+| É preciso saber como se chegou ao estado atual | Event Sourcing | O extrato bancário |
+
+### Para continuar
+
+Estes são os livros que formaram o assunto, do mais acessível ao mais denso:
+
+- ***Learning Domain-Driven Design***, de Vlad Khononov (2021). O mais didático para começar, e já parte da visão estratégica.
+- ***Domain-Driven Design Distilled***, de Vaughn Vernon (2016). Um resumo curto do essencial.
+- ***Implementing Domain-Driven Design***, de Vaughn Vernon (2013). O "livro vermelho", com os padrões aplicados em código.
+- ***Domain-Driven Design: Tackling Complexity in the Heart of Software***, de Eric Evans (2003). O "livro azul", onde o assunto começou. É denso, e compensa ler a parte IV, de projeto estratégico, antes das outras.
+
+Na dúvida sobre por onde começar num projeto de verdade, comece pelo que a Bia e o Caio fizeram naquele sábado: uma folha de papel com as palavras do negócio e o significado de cada uma. As outras peças dependem dessa.

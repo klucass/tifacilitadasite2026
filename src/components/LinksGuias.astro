@@ -1,0 +1,51 @@
+---
+/* Linha discreta do rodapé com os guias de aprofundamento publicados.
+   Sai sozinha da coleção `guias`: guia novo aparece aqui sem mexer no rodapé.
+   Acima de quatro guias, os mais antigos ficam só no índice /guias/. */
+import { guiasPublicados } from "../lib/guias";
+
+const LIMITE = 4;
+const guias = await guiasPublicados();
+const visiveis = guias.slice(0, LIMITE);
+---
+
+{
+  guias.length > 0 && (
+    <p class="links-guias">
+      Para aprofundar:{" "}
+      {visiveis.map((guia, i) => (
+        <Fragment>
+          {i > 0 && " · "}
+          <a href={`/guias/${guia.id}/`}>{guia.data.tituloCurto ?? guia.data.titulo}</a>
+        </Fragment>
+      ))}
+      {guias.length > LIMITE && (
+        <Fragment>
+          {" · "}
+          <a href="/guias/">todos os guias</a>
+        </Fragment>
+      )}
+    </p>
+  )
+}
+
+<style>
+  .links-guias {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #9a96ac;
+  }
+  .links-guias a {
+    display: inline-block;
+    padding: 6px 0;
+    color: #6f6b85;
+    text-decoration: underline;
+    text-decoration-color: #d9d4ec;
+    text-underline-offset: 3px;
+  }
+  .links-guias a:hover {
+    color: #5800ff;
+    text-decoration-color: #5800ff;
+  }
+</style>
