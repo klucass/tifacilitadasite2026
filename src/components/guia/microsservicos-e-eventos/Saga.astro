@@ -1,0 +1,178 @@
+---
+/* A saga da compra: cada passo de ida tem a sua compensação, e a volta roda
+   na ordem inversa. O passo sem compensação fica por último. */
+const passos = [
+  ['Vendas', 'reserva 2 lugares', 'libera os lugares'],
+  ['Pagamentos', 'cobra R$ 360', 'estorna os R$ 360'],
+  ['Ingressos', 'emite 2 ingressos', 'cancela os ingressos'],
+  ['Avisos', 'envia o e-mail', null],
+];
+---
+
+<div class="sg">
+  <div class="sg__cabeca" aria-hidden="true">
+    <span>Ida</span>
+    <span>Volta, se algo falhar adiante</span>
+  </div>
+  <ol class="sg__passos">
+    {passos.map(([quem, faz, desfaz], i) => (
+      <li>
+        <div class="sg__ida">
+          <span class="sg__num">{i + 1}</span>
+          <strong>{quem}</strong>
+          {faz}
+        </div>
+        {desfaz ? (
+          <div class="sg__volta"><span>desfaz:</span> {desfaz}</div>
+        ) : (
+          <div class="sg__volta sg__volta--nao">não tem volta, e por isso é o último</div>
+        )}
+        {i < passos.length - 1 && (
+          <div class="sg__elo" aria-hidden="true">
+            <i class="sg__desce"></i>
+            {passos[i + 1][2] ? <i class="sg__sobe"></i> : <i></i>}
+          </div>
+        )}
+      </li>
+    ))}
+  </ol>
+  <p class="sg__nota">Se a emissão falhar, a saga estorna a cobrança e depois libera os lugares.</p>
+</div>
+
+<style>
+  .sg {
+    max-width: 440px;
+    margin: 0 auto;
+    font-family: var(--g-sans);
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--g-texto);
+  }
+  .sg__cabeca,
+  .sg__passos li,
+  .sg__elo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+  }
+  .sg__cabeca {
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--g-suave);
+  }
+  .sg__passos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .sg__passos li {
+    margin: 0;
+  }
+  .sg__ida,
+  .sg__volta {
+    padding: 9px 11px;
+    border-radius: 10px;
+  }
+  .sg__ida {
+    position: relative;
+    padding-left: 38px;
+    background: var(--g-lilas-100);
+    border: 1.5px solid var(--g-lilas-400);
+  }
+  .sg__ida strong {
+    display: block;
+    font-weight: 800;
+    color: var(--g-tinta);
+  }
+  .sg__num {
+    position: absolute;
+    left: 9px;
+    top: 10px;
+    width: 21px;
+    height: 21px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--g-roxo);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .sg__volta {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: var(--g-coral-100);
+    border: 1.5px solid var(--g-coral-400);
+    color: var(--g-tinta);
+  }
+  .sg__volta span {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--g-coral-tinta);
+  }
+  .sg__volta--nao {
+    background: var(--g-cinza-100);
+    border: 1.5px dashed #c9c6d8;
+    color: var(--g-suave);
+    font-size: 13px;
+  }
+  .sg__elo {
+    grid-column: 1 / -1;
+    height: 24px;
+  }
+  .sg__elo i {
+    position: relative;
+  }
+  /* Setas desenhadas por borda: a da ida desce, a da volta sobe. */
+  .sg__desce::before,
+  .sg__sobe::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    width: 2px;
+    margin-left: -1px;
+  }
+  .sg__desce::before {
+    top: 3px;
+    bottom: 9px;
+    background: var(--g-lilas-400);
+  }
+  .sg__desce::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 3px;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-top: 8px solid var(--g-lilas-400);
+    border-bottom: 0;
+  }
+  .sg__sobe::before {
+    top: 9px;
+    bottom: 3px;
+    background: var(--g-coral-400);
+  }
+  .sg__sobe::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 3px;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-bottom: 8px solid var(--g-coral-400);
+    border-top: 0;
+  }
+  .sg__nota {
+    margin: 12px 0 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--g-tinta);
+  }
+</style>

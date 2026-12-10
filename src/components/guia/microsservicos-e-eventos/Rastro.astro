@@ -1,0 +1,96 @@
+---
+/* O rastro de uma compra: um trecho por parada, na ordem em que aconteceu.
+   As barras mostram a sequência, e não uma escala exata de tempo. */
+const trechos = [
+  { onde: 'Gateway', tempo: '12 ms', inicio: 0, largura: 8, tipo: '' },
+  { onde: 'Vendas', tempo: '48 ms', inicio: 6, largura: 12, tipo: '' },
+  { onde: 'Fila de cobranças', tempo: '1,9 s de espera', inicio: 18, largura: 30, tipo: 'espera' },
+  { onde: 'Pagamentos', tempo: '640 ms', inicio: 48, largura: 20, tipo: '' },
+  { onde: 'Ingressos', tempo: 'falhou 3 vezes', inicio: 68, largura: 32, tipo: 'erro' },
+];
+---
+
+<div class="rs">
+  <span class="rs__titulo">rastro 7f3a91c2 · pedido PED-48213 · 10h02</span>
+  <ol class="rs__trechos">
+    {trechos.map((t) => (
+      <li class={t.tipo ? `rs--${t.tipo}` : undefined}>
+        <span class="rs__nome"><strong>{t.onde}</strong> {t.tempo}</span>
+        <span class="rs__trilho" aria-hidden="true">
+          <i style={`margin-left:${t.inicio}%;width:${t.largura}%`}></i>
+        </span>
+      </li>
+    ))}
+  </ol>
+  <p class="rs__nota">O evento parou na fila de mensagens mortas de Ingressos.</p>
+</div>
+
+<style>
+  .rs {
+    max-width: 440px;
+    margin: 0 auto;
+    font-family: var(--g-sans);
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--g-texto);
+  }
+  .rs__titulo {
+    display: block;
+    margin-bottom: 10px;
+    font-family: var(--g-mono);
+    font-size: 11.5px;
+    color: var(--g-suave);
+  }
+  .rs__trechos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 9px;
+  }
+  .rs__trechos li {
+    margin: 0;
+  }
+  .rs__nome {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+    color: var(--g-suave);
+  }
+  .rs__nome strong {
+    font-weight: 800;
+    color: var(--g-tinta);
+  }
+  .rs__trilho {
+    display: block;
+    height: 14px;
+    border-radius: 7px;
+    background: var(--g-cinza-100);
+  }
+  .rs__trilho i {
+    display: block;
+    height: 100%;
+    border-radius: 7px;
+    background: var(--g-lilas-400);
+  }
+  .rs--espera .rs__trilho i {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--g-ambar-400) 0 5px,
+      var(--g-ambar-100) 5px 10px
+    );
+  }
+  .rs--erro .rs__trilho i {
+    background: var(--g-coral-400);
+  }
+  .rs--erro .rs__nome,
+  .rs--erro .rs__nome strong {
+    color: var(--g-coral-tinta);
+  }
+  .rs__nota {
+    margin: 12px 0 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--g-tinta);
+  }
+</style>

@@ -1,0 +1,129 @@
+---
+/* Um trecho de log: posições numeradas, nada é apagado ao ser lido, e cada
+   grupo de consumidores guarda a própria posição (offset). */
+const posicoes = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+---
+
+<div class="lg">
+  <span class="lg__titulo">tópico de pagamentos, partição 0</span>
+  <ol class="lg__celulas" aria-label="Eventos guardados, do mais antigo ao mais novo">
+    {posicoes.map((n) => <li>{n}</li>)}
+    <li class="lg__proxima" aria-label="Próxima posição, ainda vazia">9</li>
+  </ol>
+  <div class="lg__ponteiros" aria-hidden="true">
+    <i class="lg__p lg__p--antifraude"></i>
+    <i class="lg__p lg__p--financeiro"></i>
+  </div>
+  <ul class="lg__legenda">
+    <li class="lg__l--financeiro"><i></i><span><strong>Financeiro</strong> já leu até a posição 8 e está em dia.</span></li>
+    <li class="lg__l--antifraude"><i></i><span><strong>Antifraude</strong>, ligado depois, relê desde a 0 e está na 3.</span></li>
+  </ul>
+  <p class="lg__nota">O próximo evento entra no fim, na posição 9. Ler não apaga nada.</p>
+</div>
+
+<style>
+  .lg {
+    max-width: 440px;
+    margin: 0 auto;
+    font-family: var(--g-sans);
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--g-texto);
+  }
+  .lg__titulo {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--g-suave);
+  }
+  .lg__celulas,
+  .lg__ponteiros {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 3px;
+  }
+  .lg__celulas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .lg__celulas li {
+    margin: 0;
+    padding: 9px 0;
+    border-radius: 6px;
+    background: #ffb86b;
+    box-shadow: 0 2px 0 #e89a47;
+    font-family: var(--g-mono);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    color: #5a3200;
+  }
+  .lg__celulas .lg__proxima {
+    background: transparent;
+    box-shadow: none;
+    outline: 1.5px dashed #c9c6d8;
+    outline-offset: -1.5px;
+    color: var(--g-suave);
+  }
+  /* Marcadores de posição: triângulos desenhados por borda. */
+  .lg__ponteiros {
+    height: 16px;
+    margin-top: 5px;
+  }
+  .lg__p {
+    grid-row: 1;
+    justify-self: center;
+    width: 0;
+    height: 0;
+    border: 7px solid transparent;
+    border-top: 0;
+  }
+  .lg__p--antifraude {
+    grid-column: 4;
+    border-bottom: 10px solid var(--g-roxo);
+  }
+  .lg__p--financeiro {
+    grid-column: 9;
+    border-bottom: 10px solid var(--g-menta-tinta);
+  }
+  .lg__legenda {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .lg__legenda li {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .lg__legenda i {
+    flex: none;
+    width: 0;
+    height: 0;
+    border: 6px solid transparent;
+    border-top: 0;
+  }
+  .lg__l--financeiro i {
+    border-bottom: 9px solid var(--g-menta-tinta);
+  }
+  .lg__l--antifraude i {
+    border-bottom: 9px solid var(--g-roxo);
+  }
+  .lg__legenda strong {
+    font-weight: 800;
+    color: var(--g-tinta);
+  }
+  .lg__nota {
+    margin: 12px 0 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--g-tinta);
+  }
+</style>

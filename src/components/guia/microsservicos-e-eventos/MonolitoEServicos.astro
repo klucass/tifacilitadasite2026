@@ -1,0 +1,139 @@
+---
+/* Antes e depois: os módulos do monólito viram programas que escalam sozinhos.
+   O número ao lado de cada serviço é a quantidade de cópias em junho. */
+const partes = [
+  ['Catálogo', 4],
+  ['Vendas', 40],
+  ['Pagamentos', 12],
+  ['Ingressos', 8],
+  ['Avisos', 3],
+  ['Portaria', 6],
+  ['Financeiro', 1],
+];
+---
+
+<div class="ms">
+  <span class="ms__rotulo">Antes: um programa</span>
+  <div class="ms__mono">
+    <ul aria-label="Módulos dentro do monólito">
+      {partes.map(([nome]) => <li>{nome}</li>)}
+    </ul>
+    <small>4 cópias iguais do programa inteiro</small>
+  </div>
+  <div class="ms__fio"></div>
+  <span class="ms__rotulo">Depois: sete programas</span>
+  <ul class="ms__servicos" aria-label="Serviços e número de cópias em junho">
+    {partes.map(([nome, copias]) => (
+      <li>
+        <strong>{nome}</strong>
+        <span>{copias === 1 ? '1 cópia' : `${copias} cópias`}</span>
+      </li>
+    ))}
+  </ul>
+  <p class="ms__nota">Em junho, só o que está sob pressão ganha cópias.</p>
+</div>
+
+<style>
+  .ms {
+    max-width: 420px;
+    margin: 0 auto;
+    font-family: var(--g-sans);
+    font-size: 14.5px;
+    line-height: 1.35;
+    color: var(--g-texto);
+    text-align: center;
+  }
+  .ms__rotulo {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--g-suave);
+  }
+  .ms ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .ms li {
+    margin: 0;
+  }
+  .ms__mono {
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--g-lilas-100);
+    border: 2px solid var(--g-lilas-400);
+  }
+  .ms__mono li {
+    padding: 7px 6px;
+    border-radius: 8px;
+    background: #fff;
+    font-weight: 600;
+    color: var(--g-tinta);
+  }
+  .ms__mono li:last-child {
+    grid-column: 1 / -1;
+  }
+  .ms__mono small {
+    display: block;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--g-suave);
+  }
+  /* Haste com ponta para baixo, desenhada por borda. */
+  .ms__fio {
+    position: relative;
+    height: 34px;
+  }
+  .ms__fio::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 5px;
+    bottom: 11px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--g-lilas-400);
+  }
+  .ms__fio::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 5px;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-top: 8px solid var(--g-lilas-400);
+    border-bottom: 0;
+  }
+  .ms__servicos li {
+    padding: 8px 6px 9px;
+    border-radius: 10px;
+    background: var(--g-lilas-100);
+    border: 1.5px solid var(--g-lilas-400);
+  }
+  .ms__servicos li:last-child {
+    grid-column: 1 / -1;
+  }
+  .ms__servicos strong {
+    display: block;
+    font-weight: 800;
+    color: var(--g-tinta);
+  }
+  .ms__servicos span {
+    display: block;
+    font-size: 12.5px;
+    color: var(--g-menta-tinta);
+    font-weight: 600;
+  }
+  .ms__nota {
+    margin: 12px 0 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--g-tinta);
+  }
+</style>

@@ -1,0 +1,186 @@
+---
+/* Fila (ponto a ponto) e tópico (publicar e assinar), lado a lado. */
+const paineis = [
+  {
+    rotulo: 'Fila',
+    origem: 'Vendas',
+    faz: 'põe três comandos na fila',
+    canal: 'fila de cobranças',
+    mensagens: ['1', '2', '3'],
+    destinos: [
+      ['Pagamentos, cópia A', 'recebe a 1'],
+      ['Pagamentos, cópia B', 'recebe a 2'],
+      ['Pagamentos, cópia C', 'recebe a 3'],
+    ],
+    nota: 'Cada mensagem vai para um consumidor só.',
+  },
+  {
+    rotulo: 'Tópico',
+    origem: 'Pagamentos',
+    faz: 'publica um evento no tópico',
+    canal: 'tópico de pagamentos aprovados',
+    mensagens: ['1'],
+    destinos: [
+      ['Ingressos', 'recebe a 1'],
+      ['Avisos', 'recebe a 1'],
+      ['Financeiro', 'recebe a 1'],
+    ],
+    nota: 'Cada assinante recebe a sua cópia.',
+  },
+];
+---
+
+<div class="ft">
+  {paineis.map((p) => (
+    <section class="ft__painel">
+      <span class="ft__rotulo">{p.rotulo}</span>
+      <div class="ft__origem">
+        <strong>{p.origem}</strong>
+        <small>{p.faz}</small>
+      </div>
+      <div class="ft__fio"></div>
+      <div class="ft__canal">
+        <small>{p.canal}</small>
+        <ol aria-label="Mensagens no canal">
+          {p.mensagens.map((m) => <li>{m}</li>)}
+        </ol>
+      </div>
+      <div class="ft__fio"></div>
+      <ul class="ft__destinos" aria-label="Quem recebe">
+        {p.destinos.map(([quem, recebe]) => (
+          <li><strong>{quem}</strong> {recebe}</li>
+        ))}
+      </ul>
+      <p class="ft__nota">{p.nota}</p>
+    </section>
+  ))}
+</div>
+
+<style>
+  .ft {
+    display: grid;
+    gap: 30px;
+    max-width: 380px;
+    margin: 0 auto;
+    font-family: var(--g-sans);
+    font-size: 14.5px;
+    line-height: 1.4;
+    color: var(--g-texto);
+    text-align: center;
+  }
+  .ft__rotulo {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--g-suave);
+  }
+  .ft__origem {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--g-lilas-100);
+    border: 1.5px solid var(--g-lilas-400);
+  }
+  .ft__origem strong {
+    display: block;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--g-tinta);
+  }
+  .ft small {
+    display: block;
+    font-size: 12.5px;
+    color: var(--g-suave);
+  }
+  /* Haste com ponta para baixo, desenhada por borda. */
+  .ft__fio {
+    position: relative;
+    height: 28px;
+  }
+  .ft__fio::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 3px;
+    bottom: 9px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--g-lilas-400);
+  }
+  .ft__fio::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 3px;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-top: 8px solid var(--g-lilas-400);
+    border-bottom: 0;
+  }
+  .ft__canal {
+    padding: 9px 12px 11px;
+    border-radius: 12px;
+    background: var(--g-ambar-100);
+    border: 1.5px dashed var(--g-ambar-400);
+  }
+  .ft__canal small {
+    color: var(--g-ambar-tinta);
+    font-weight: 600;
+  }
+  .ft__canal ol {
+    list-style: none;
+    margin: 7px 0 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+  }
+  .ft__canal li {
+    margin: 0;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 7px;
+    background: #ffb86b;
+    box-shadow: 0 2px 0 #e89a47;
+    font-family: var(--g-mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: #5a3200;
+  }
+  .ft__destinos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+    text-align: left;
+  }
+  .ft__destinos li {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--g-menta-100);
+    font-size: 14px;
+  }
+  .ft__destinos strong {
+    font-weight: 800;
+    color: var(--g-menta-tinta);
+  }
+  .ft__nota {
+    margin: 10px 0 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--g-tinta);
+  }
+  @media (min-width: 720px) {
+    .ft {
+      grid-template-columns: 1fr 1fr;
+      gap: 26px;
+      max-width: 600px;
+    }
+  }
+</style>

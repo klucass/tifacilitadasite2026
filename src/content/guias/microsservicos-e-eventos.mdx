@@ -1,0 +1,1163 @@
+---
+titulo: "Microsserviços e arquitetura orientada a eventos: a história de uma bilheteria na noite de São João"
+tituloCurto: "Microsserviços e eventos"
+subtitulo: "Do servidor único à manhã em que vinte mil pessoas compraram ao mesmo tempo. Cada padrão aparece na hora em que resolve um problema."
+descricao: "Guia completo de microsserviços e arquitetura orientada a eventos em português: monólito, banco por serviço, API gateway, circuit breaker, filas e tópicos, idempotência, outbox, saga, teorema CAP, Kafka e observabilidade, explicados por uma história e por exemplos da vida real."
+publicadoEm: 2026-12-10
+---
+
+import MonolitoEServicos from '../../components/guia/microsservicos-e-eventos/MonolitoEServicos.astro';
+import FilaETopico from '../../components/guia/microsservicos-e-eventos/FilaETopico.astro';
+import Saga from '../../components/guia/microsservicos-e-eventos/Saga.astro';
+import Log from '../../components/guia/microsservicos-e-eventos/Log.astro';
+import Rastro from '../../components/guia/microsservicos-e-eventos/Rastro.astro';
+
+Microsserviços costumam chegar ao leitor como uma promessa: divida o sistema em pedaços pequenos, e cada pedaço escala, falha e evolui sozinho. A arquitetura orientada a eventos vem logo atrás, com filas, tópicos e a palavra Kafka. As listas de vantagens deixam de fora o custo, porque cada pedaço separado passa a depender de uma rede, e a rede falha de jeitos que um programa só nunca falhou.
+
+Este guia conta a história de uma empresa inventada, a Xote, uma bilheteria on-line de Campina Grande que vende ingressos para shows de forró e para as festas de São João. Ela começa com um programa só, num servidor só, e isso dá certo por um bom tempo. Os problemas chegam com o crescimento, um por capítulo, e cada padrão (o banco por serviço, o disjuntor, a fila, a saga) entra quando resolve o problema da vez. Em vários capítulos, a solução de um problema cria o seguinte.
+
+O código está em Java, curto e com nomes em português, e os eventos aparecem em JSON. Dá para acompanhar sem programar em nenhum dos dois. Os termos vêm em português com o original em inglês ao lado, porque a prova e o mercado usam os dois. Quem leu o [guia de DDD](/guias/ddd/) vai reconhecer os contextos delimitados e os eventos de domínio, que aqui saem de dentro de um sistema e passam a atravessar a rede. Quem não leu acompanha do mesmo jeito.
+
+## Um servidor só, e estava ótimo
+
+A Jussara produziu shows de forró por dez anos antes de se cansar do jeito de vender ingresso: talão numerado, ponto de venda numa loja de celular do centro e uma planilha que nunca batia com o dinheiro do caixa. Ela chamou o Téo, programador e sanfoneiro de fim de semana, e os dois abriram a Xote.
+
+O Téo levou três meses para pôr a primeira versão no ar. Era um programa só, em Java, com um banco de dados PostgreSQL, rodando num servidor alugado por R$ 380 por mês. Ali dentro estava tudo: o site com a agenda de shows, a compra, a cobrança no cartão, o ingresso com QR Code, o e-mail de confirmação, o painel em que o produtor acompanhava as vendas e o aplicativo que lia os ingressos na portaria.
+
+A compra inteira cabia num método:
+
+```java
+@Transactional
+Ingresso comprar(Pedido pedido) {
+  Lote lote = lotes.buscar(pedido.lote());
+  lote.reservar(pedido.quantidade());
+  Cobranca cobranca = cartao.cobrar(pedido);
+  Ingresso ingresso =
+      Ingresso.emitir(pedido, cobranca);
+  ingressos.salvar(ingresso);
+  email.confirmar(ingresso);
+  return ingresso;
+}
+```
+
+A anotação `@Transactional` pede ao banco que trate o método como uma operação só. Se a emissão do ingresso falhar, a reserva do lote volta atrás sozinha, e nunca sobra um lugar reservado sem ingresso. Cada linha é uma chamada dentro do mesmo programa, que leva uma fração de milésimo de segundo e não tem como se perder no caminho.
+
+<Conceito termo="Arquitetura monolítica" original="Monolithic Architecture">
+
+Sistema em que todas as funcionalidades fazem parte de **um único programa**, o **monólito** (*monolith*), publicado de uma vez e, em geral, ligado a um único banco de dados. As partes conversam por chamadas em memória e compartilham a mesma transação.
+
+</Conceito>
+
+O monólito do Téo foi a escolha certa. No primeiro ano a Xote vendeu 45 mil ingressos para sessenta shows, com dois programadores e um servidor. Para descobrir por que uma compra tinha falhado, o Téo abria um arquivo de log. Uma mudança era testada no notebook dele e publicada numa terça de manhã, em dez minutos: copiar um arquivo e reiniciar o serviço.
+
+<VidaReal titulo="A barraca de pastel">
+
+Na feira, a barraca de pastel é uma família em três metros de balcão. Um anota o pedido, outro frita, o terceiro recebe, e o pastel passa de mão em mão sem formulário nem telefone. Ninguém precisa combinar protocolo, porque todo mundo se enxerga e se ouve. Enquanto o movimento cabe naquele balcão, nenhum outro arranjo atende tão rápido. As partes de um monólito trabalham assim, lado a lado, dentro do mesmo processo.
+
+</VidaReal>
+
+Nos próximos capítulos a Xote troca essa proximidade por outras vantagens e paga por cada uma.
+
+## A sexta-feira em que o relatório derrubou a bilheteria
+
+Três anos depois, a Xote vendia para duzentas casas de show em quatro estados, tinha catorze programadores e um monólito de 400 mil linhas. Os problemas apareceram em três frentes.
+
+### Um defeito num canto derruba a casa inteira
+
+Numa sexta-feira de maio, às 20h, a Xote abriu a venda de um show grande. No mesmo horário, o Seu Aluísio, dono de uma casa de forró em Caruaru, pediu no painel o borderô de um festival de três dias: o relatório de fechamento, com cada ingresso vendido, taxa por taxa. O módulo de relatórios carregou os 30 mil ingressos de uma vez na memória para montar o PDF, a memória do programa acabou, e o programa caiu. Como o relatório e a venda moravam no mesmo processo, a venda caiu junto. O servidor reiniciava, o Seu Aluísio clicava de novo em "gerar", e o ciclo se repetiu por cinquenta minutos.
+
+### Catorze pessoas na mesma fila
+
+Mudar uma frase no e-mail de confirmação exigia compilar o sistema inteiro, rodar quarenta minutos de testes e esperar a janela de publicação de terça-feira, junto com as mudanças das outras treze pessoas. Se a mudança de alguém desse defeito, a publicação inteira voltava atrás, e a frase do e-mail esperava mais uma semana.
+
+### Para vender mais, copiar tudo
+
+Junho é o mês em que a Xote mais vende. A abertura de venda de uma noite concorrida põe 20 mil pessoas no site no mesmo minuto. A primeira resposta do Téo foi trocar o servidor por um maior, com quatro vezes mais memória e processador, por R$ 2.900 por mês. Quando o maior também não deu conta, ele pôs quatro cópias do monólito atrás de um **balanceador de carga**, que distribuía os acessos entre elas.
+
+<Comparativo>
+<Lado titulo="Escala vertical" tipo="lilas">
+
+Uma máquina maior (*scale up*).
+
+Simples, porque nada muda no programa.
+
+Tem teto: a maior máquina à venda, com o preço subindo mais rápido que a capacidade.
+
+</Lado>
+<Lado titulo="Escala horizontal" tipo="positivo">
+
+Mais máquinas (*scale out*).
+
+Cresce quase sem teto e tolera a perda de uma máquina.
+
+Exige um balanceador de carga e um programa que não guarde estado na própria memória.
+
+</Lado>
+</Comparativo>
+
+A escala horizontal funcionou, com desperdício. Só a compra estava sob pressão, e cada cópia carregava também o painel do produtor, os relatórios e o cadastro de casas de show, parados. E as quatro cópias disputavam o mesmo banco de dados.
+
+<VidaReal titulo="Mais um cinema para vender mais pipoca">
+
+Na estreia de um filme concorrido, a fila que trava é a da pipoca, e o cinema resolve abrindo mais caixas na bombonière. Um monólito não tem essa opção. Como a bombonière, a bilheteria e as salas são uma peça só, atender mais gente na pipoca significa construir outro cinema inteiro ao lado, com salas que vão ficar vazias.
+
+</VidaReal>
+
+### O primeiro conserto: arrumar a casa por dentro
+
+Antes de quebrar o sistema, o Téo reorganizou o código em **módulos** com fronteiras claras (Catálogo, Vendas, Pagamentos, Ingressos, Avisos, Portaria e Financeiro), cada um com uma equipe dona e uma lista curta de operações que os outros podiam chamar. Um módulo deixou de mexer nas classes e nas tabelas do outro.
+
+Esse desenho é o **monólito modular** (*modular monolith*), e ele resolveu boa parte da disputa entre as equipes. As fronteiras entre os módulos são as mesmas que o DDD chama de contextos delimitados, assunto do capítulo 8 do [guia de DDD](/guias/ddd/).
+
+Três problemas continuaram, porque o programa ainda era um só: o relatório ainda podia derrubar a venda, a publicação ainda era de todos ao mesmo tempo, e a escala ainda copiava tudo. Foi para resolver esses três que a Jussara contratou a Marina, que tinha operado sistemas de pagamento num banco digital.
+
+<ParaGuardar>
+
+O monólito cobra três contas quando cresce: falha junto (um defeito derruba tudo), publica junto (toda mudança espera as outras) e escala junto (copiar a parte quente exige copiar o resto). O monólito modular organiza o código e as equipes, e deixa essas três de pé.
+
+</ParaGuardar>
+
+## Sete programas pequenos no lugar de um grande
+
+A proposta da Marina foi transformar em programas separados os módulos que tinham motivo para rodar separados. Cada um teria o próprio processo, a própria publicação e uma equipe dona. Se o Financeiro esgotasse a memória montando um borderô, cairia sozinho.
+
+<Figura legenda="Os módulos do monólito viraram programas independentes. Cada um é publicado, escalado e reiniciado sem mexer nos outros.">
+<MonolitoEServicos />
+</Figura>
+
+Em junho, a Xote poderia rodar quarenta cópias de Vendas e continuar com uma só do Financeiro. A equipe de Avisos poderia publicar a frase nova do e-mail numa quinta à tarde, sem esperar ninguém.
+
+O nome desse estilo se firmou em março de 2014, num artigo de James Lewis e Martin Fowler que descrevia o que empresas como Netflix e Amazon já faziam.
+
+<Conceito termo="Microsserviços" original="Microservices">
+
+Estilo de arquitetura em que a aplicação é um conjunto de **serviços pequenos e independentes**. Cada um roda no próprio processo, é organizado em torno de uma capacidade do negócio, é publicado separadamente e conversa com os outros por mecanismos leves de rede, como HTTP ou mensagens.
+
+</Conceito>
+
+O artigo lista nove características, e o resto deste guia passa por todas.
+
+| Característica | O que quer dizer |
+| --- | --- |
+| Componentes são serviços | A peça que se troca e se publica sozinha é um programa, e não uma biblioteca |
+| Organização por capacidade de negócio | Equipe de Vendas, em vez de equipe de telas e equipe de banco de dados |
+| Produtos, e não projetos | A equipe que constrói o serviço também o opera, enquanto ele existir |
+| Pontas inteligentes, canos simples | A regra fica nos serviços. O meio de comunicação só transporta |
+| Governança descentralizada | Cada equipe escolhe a tecnologia que serve ao seu serviço |
+| Dados descentralizados | Cada serviço cuida do próprio banco |
+| Automação de infraestrutura | Testar e publicar sem trabalho manual |
+| Projeto para a falha | Todo serviço supõe que os vizinhos vão cair |
+| Projeto evolutivo | Os serviços nascem, mudam, se juntam e são aposentados |
+
+A terceira linha cabe numa frase que Werner Vogels, diretor de tecnologia da Amazon, usou em 2006: *você constrói, você opera*.
+
+### Onde passar a faca
+
+O "micro" do nome engana, porque o tamanho de um serviço não se mede em linhas de código. Um serviço tem o tamanho certo quando cuida de **uma capacidade do negócio** do começo ao fim e uma equipe pequena consegue ser dona dele.
+
+Na Xote, as capacidades já tinham aparecido nos módulos.
+
+| Serviço | Cuida de |
+| --- | --- |
+| Catálogo | Shows, setores, lotes e preços |
+| Vendas | O pedido de compra e a reserva dos lugares |
+| Pagamentos | Cobrança no cartão e no Pix, estornos |
+| Ingressos | Emissão e validade de cada ingresso |
+| Avisos | E-mail, SMS e notificação no celular |
+| Portaria | Leitura dos ingressos na entrada do show |
+| Financeiro | Borderô e repasse aos produtores |
+
+O corte por capacidade segue a fronteira do contexto delimitado. O corte ruim é por substantivo: um serviço de cliente, um de show e um de ingresso, que são tabelas com endereço na rede e obrigam toda funcionalidade nova a mexer em todos ao mesmo tempo.
+
+<VidaReal titulo="A central de atendimento ao cidadão">
+
+Poupatempo em São Paulo, Na Hora no Distrito Federal, Vapt Vupt em Goiás: um prédio, vários órgãos. O de trânsito, o de identificação e o de trabalho têm cada um o seu balcão, os seus servidores, os seus arquivos e o seu sistema. Quando o sistema do trânsito sai do ar, a fila da identidade continua andando. Para abrir mais guichês de identidade em época de matrícula escolar, ninguém precisa contratar gente para o trânsito. Cada balcão funciona como um serviço, e o cidadão continua enxergando uma central só.
+
+</VidaReal>
+
+## A figueira que abraça a árvore
+
+O Davi, o programador mais entusiasmado da casa, defendeu reescrever tudo do zero: seis meses sem funcionalidade nova, e no fim a Xote inteira em microsserviços. A Jussara olhou o calendário.
+
+> Daqui a cinco meses é junho. Eu não posso passar o São João com meio sistema.
+
+A Marina também foi contra, por outro motivo. Na reescrita completa, o sistema novo só prova que funciona no dia da virada, quando os erros de seis meses aparecem juntos. Ela propôs trocar o monólito aos poucos, com ele no ar.
+
+O primeiro passo foi pôr um roteador na frente do monólito. Todo acesso passava por ele e seguia para o monólito, como antes. Depois a equipe escolheu a primeira peça a sair: Avisos, que dependia pouco das outras e não mexia com dinheiro. O serviço novo foi construído ao lado, o roteador ganhou uma linha, e o código de e-mail foi apagado do monólito.
+
+```text
+/avisos/**      -> serviço de Avisos
+/**             -> monólito
+```
+
+Dois meses depois saiu o Financeiro, o vilão daquela sexta-feira, e em seguida Portaria, Catálogo e Ingressos. A cada passo a tabela de rotas ganhava uma linha e o monólito perdia um módulo.
+
+```text
+/avisos/**      -> serviço de Avisos
+/financeiro/**  -> serviço Financeiro
+/portaria/**    -> serviço de Portaria
+/**             -> monólito
+```
+
+Vendas e Pagamentos, o coração da compra, ficaram para o fim, quando a equipe já tinha errado bastante em peças menos perigosas. A migração inteira levou catorze meses, atravessou um São João, e em nenhum dia a Xote ficou fora do ar por causa dela. Quando um serviço novo dava problema, a volta era trocar uma linha no roteador.
+
+<Conceito termo="Figueira estranguladora" original="Strangler Fig">
+
+Padrão de migração em que o sistema novo cresce **em volta** do antigo. Um roteador na frente desvia para os serviços novos, uma funcionalidade por vez, até o sistema antigo ficar sem tráfego e poder ser desligado. Martin Fowler deu o nome em 2004.
+
+</Conceito>
+
+<VidaReal titulo="O mata-pau">
+
+A figueira mata-pau, comum nas matas brasileiras, nasce de uma semente deixada por um pássaro no alto de outra árvore. As raízes descem pelo tronco da hospedeira até o chão, engrossam e se emendam, e ao longo de anos a figueira ocupa o lugar da árvore que a sustentou. Em nenhum momento desse processo o lugar fica sem árvore. Foram figueiras desse tipo, vistas numa viagem à Austrália, que deram a Fowler o nome do padrão. O monólito é a hospedeira, e cada serviço extraído é uma raiz que chegou ao chão.
+
+</VidaReal>
+
+## A geladeira da república
+
+As primeiras extrações foram rápidas por causa de um atalho: cada serviço novo continuou lendo e gravando no banco de dados do monólito. Em pouco tempo a Xote tinha sete programas e um banco só, com 212 tabelas que todos alcançavam.
+
+Num sábado de show lotado em Caruaru, a equipe de Ingressos publicou uma melhoria pequena. O Davi tinha trocado o nome de uma coluna, de `status` para `situacao`, e ajustado o serviço de Ingressos. O serviço de Portaria, de outra equipe, tinha uma consulta que lia `status` direto naquela tabela. Às 21h, os leitores de QR Code da entrada passaram a recusar todos os ingressos. Havia 2.300 pessoas na fila, e o Seu Aluísio ligou para a Jussara do meio dela.
+
+Na mesma semana o borderô voltou a incomodar. O Financeiro já era um serviço separado e não derrubava mais ninguém pela memória, mas as consultas pesadas dele travavam tabelas que Vendas usava, e a compra ficava lenta toda vez que um produtor fechava as contas. O problema do capítulo 2 tinha voltado pelo banco.
+
+Os serviços estavam separados no processo e na publicação, e continuavam grudados pelos dados. Ninguém sabia quem lia qual tabela, e qualquer mudança de coluna era uma aposta.
+
+### A saída: cada serviço com o seu banco
+
+A regra nova foi curta: o banco de um serviço é assunto interno dele. Só o serviço de Ingressos lê e grava nas tabelas de ingresso. Quem precisa de um dado pede pela interface do serviço (a API) ou escuta os avisos que ele publica, assunto do capítulo 9.
+
+<Comparativo>
+<Lado titulo="Banco compartilhado" tipo="negativo">
+
+- Todos leem e gravam em todas as tabelas
+- Mudar uma coluna pode quebrar o serviço de outra equipe
+- A consulta pesada de um deixa todos lentos
+
+</Lado>
+<Lado titulo="Banco por serviço" tipo="positivo">
+
+- Cada serviço é o único dono dos seus dados
+- O formato interno muda sem aviso, desde que a API continue igual
+- Cada serviço escolhe o banco que lhe serve
+
+</Lado>
+</Comparativo>
+
+A última linha tem nome, **persistência poliglota** (*polyglot persistence*). O Catálogo passou a usar um mecanismo de busca textual, a Portaria adotou um banco em memória de leitura muito rápida, e Vendas e Pagamentos continuaram no banco relacional, onde a transação importa mais.
+
+<Conceito termo="Banco de dados por serviço" original="Database per Service">
+
+Cada microsserviço tem o seu próprio armazenamento, que nenhum outro serviço acessa diretamente. Os dados só saem pela API ou pelos eventos do dono. É o que o artigo de Lewis e Fowler chama de gestão descentralizada de dados.
+
+</Conceito>
+
+<VidaReal titulo="O frigobar no quarto">
+
+Numa república de estudantes, a geladeira é de todos. Qualquer um muda as coisas de prateleira, usa o leite do outro e joga fora o pote que parecia velho, e etiqueta com nome nunca resolveu. Quem quer sossego compra um frigobar para o quarto. O que está ali dentro é dele, arrumado do jeito dele, e quem quiser um iogurte bate na porta e pede. No banco por serviço, cada equipe tem o seu frigobar, e a chamada à API faz as vezes da batida na porta.
+
+</VidaReal>
+
+### O que se perde
+
+A separação custou duas coisas que o monólito dava de graça, e boa parte dos capítulos seguintes existe por causa delas.
+
+A primeira é a consulta que junta tudo. A tela "meus ingressos" fazia um `JOIN` entre show, pedido, pagamento e ingresso. Com cada tabela num banco diferente, essa consulta deixou de existir. O capítulo 13 mostra as duas saídas.
+
+A segunda é a transação única. O `@Transactional` do capítulo 1 valia para um banco. Reservar o lugar, cobrar e emitir o ingresso passaram a acontecer em três bancos, e nenhum deles desfaz o que o outro fez. O capítulo 12 trata disso.
+
+<Cuidado titulo="Monólito distribuído">
+
+Serviços que rodam separados e precisam ser alterados e publicados juntos formam um **monólito distribuído**, que soma o acoplamento do monólito à fragilidade da rede. O banco compartilhado é o caminho mais curto até ele. O teste é perguntar se dá para publicar um serviço numa quinta à tarde sem avisar nenhuma outra equipe.
+
+</Cuidado>
+
+## O telefone que ninguém atendia
+
+Com os bancos separados, os serviços passaram a conversar pela rede. A primeira versão usou o que todo mundo conhecia: chamadas HTTP com JSON, no estilo REST, em que um serviço pergunta e fica esperando a resposta do outro.
+
+O fechamento da compra, em Vendas, ficou assim:
+
+```java
+Ingresso fecharCompra(Pedido pedido) {
+  pagamentos.cobrar(pedido);      // rede
+  Ingresso ingresso =
+      ingressos.emitir(pedido);   // rede
+  avisos.confirmar(ingresso);     // rede
+  return ingresso;
+}
+```
+
+Parece o método do capítulo 1, e a semelhança engana. Lá, cada linha era uma chamada dentro do mesmo programa. Aqui, cada linha sai por um cabo, passa por roteadores e depende de outro programa estar de pé, com folga para atender.
+
+Nos anos 1990, engenheiros da Sun Microsystems reuniram as suposições erradas que programadores fazem sobre a rede. A lista, atribuída a Peter Deutsch, ficou conhecida como as **falácias da computação distribuída**:
+
+1. A rede é confiável.
+2. A latência é zero.
+3. A largura de banda é infinita.
+4. A rede é segura.
+5. A topologia não muda.
+6. Existe um administrador só.
+7. O custo de transporte é zero.
+8. A rede é homogênea.
+
+O código acima acredita nas duas primeiras.
+
+### A conta da disponibilidade
+
+Suponha que cada serviço fique no ar 99,5% do tempo, o que dá umas três horas e meia de falha por mês. A compra só funciona quando Vendas, Pagamentos, Ingressos e Avisos estão no ar ao mesmo tempo, e as disponibilidades se multiplicam: 0,995 × 0,995 × 0,995 × 0,995 dá 0,98. A compra passa a falhar 2% do tempo, mais de catorze horas por mês, e cada serviço acrescentado à corrente piora a conta.
+
+### A noite do e-mail lento
+
+O defeito que ensinou isso à Xote começou num fornecedor. Numa noite de venda, o serviço externo de envio de e-mails, que Avisos usava, passou a levar trinta segundos para responder. Ele continuou no ar, só que lento.
+
+<Fluxo cor="coral">
+<Etapa titulo="O fornecedor de e-mail fica lento">
+
+Cada envio, que levava 200 milissegundos, passa a levar 30 segundos.
+
+</Etapa>
+<Etapa titulo="Avisos enche">
+
+Todas as *threads* de Avisos ficam presas esperando o fornecedor, e Avisos para de responder.
+
+</Etapa>
+<Etapa titulo="Vendas enche">
+
+Cada compra em Vendas fica parada na linha `avisos.confirmar`. Em dois minutos, as 200 *threads* de Vendas estão esperando.
+
+</Etapa>
+<Etapa titulo="O site para">
+
+Ninguém mais consegue comprar, embora Pagamentos e Ingressos estejam funcionando.
+
+</Etapa>
+</Fluxo>
+
+Um e-mail de confirmação, a parte menos importante da compra, parou a venda por quarenta minutos. Se o fornecedor tivesse caído de vez, o erro teria voltado na hora e o estrago seria menor. A lentidão foi pior porque cada chamada prendia quem chamava.
+
+<Conceito termo="Falha em cascata" original="Cascading Failure">
+
+Falha que se propaga de um serviço para os que dependem dele, e destes para os seguintes, até atingir partes do sistema que não tinham relação com o defeito original. É o risco típico da **comunicação síncrona**, em que quem chama fica bloqueado até a resposta chegar.
+
+</Conceito>
+
+<VidaReal titulo="A ligação que fica na musiquinha">
+
+Uma ligação telefônica só acontece se as duas pessoas estiverem livres no mesmo instante. Se o atendente pede "um momento" e põe a musiquinha, você fica preso ali, com o telefone no ouvido, sem poder ligar para mais ninguém. Uma central com dez linhas e dez clientes ouvindo musiquinha não atende o décimo primeiro, por mais simples que seja o assunto dele. Na chamada síncrona, a *thread* de quem chama é a pessoa esperando na linha.
+
+</VidaReal>
+
+Essa dependência de os dois lados estarem disponíveis ao mesmo tempo se chama **acoplamento temporal**. A chamada síncrona continua sendo a escolha certa quando quem chama precisa da resposta para continuar, como ao consultar o preço de um ingresso. E o REST tem alternativas: o **gRPC**, criado pelo Google, faz o mesmo papel com mensagens binárias e contrato definido em arquivo, e costuma ser usado entre serviços internos.
+
+## O disjuntor
+
+A Marina tratou o incidente do e-mail a partir de uma premissa: todo serviço vizinho vai falhar ou ficar lento algum dia, e o código precisa ter uma resposta pronta para esse dia. As proteções entraram em camadas.
+
+### Tempo-limite
+
+Nenhuma chamada espera para sempre. Vendas passou a esperar Avisos por no máximo 800 milissegundos. Estourado o **tempo-limite** (*timeout*), a chamada é abandonada e a *thread* volta a atender. Sozinha, essa mudança teria evitado a cascata.
+
+### Tentar de novo, com calma
+
+Muitas falhas de rede duram um instante, e repetir a chamada resolve. A **retentativa** (*retry*) tem duas regras. A espera entre as tentativas cresce (200 ms, 400 ms, 800 ms), o que se chama **recuo exponencial** (*exponential backoff*). E cada espera leva uma variação aleatória, o *jitter*, para que mil clientes não tentem de novo no mesmo milissegundo. Sem isso, um serviço que acabou de voltar recebe de uma vez todas as tentativas acumuladas e cai outra vez.
+
+<Cuidado titulo="Repetir uma cobrança é cobrar duas vezes">
+
+A retentativa só é segura em operação que pode ser repetida sem mudar o resultado. Consultar um preço pode. Cobrar um cartão não pode: se a primeira tentativa funcionou e só a resposta se perdeu, a segunda cobra de novo. O capítulo 11 mostra como tornar uma operação repetível.
+
+</Cuidado>
+
+### O disjuntor
+
+Quando um vizinho está realmente fora do ar, continuar chamando só gasta *threads* e atrapalha a recuperação dele. O **disjuntor** (*circuit breaker*) fica entre quem chama e quem é chamado, conta as falhas e, passando de um limite, corta as chamadas por um tempo. O padrão foi popularizado por Michael Nygard no livro *Release It!*, de 2007.
+
+<Caixas colunas={3}>
+<Caixa rotulo="Estado 1" titulo="Fechado" cor="menta">
+
+As chamadas passam normalmente, e o disjuntor conta as falhas.
+
+Se metade das últimas vinte falhar, ele abre.
+
+</Caixa>
+<Caixa rotulo="Estado 2" titulo="Aberto" cor="coral">
+
+Nenhuma chamada sai. Quem chama recebe o erro na hora, sem esperar.
+
+Depois de trinta segundos, passa para meio aberto.
+
+</Caixa>
+<Caixa rotulo="Estado 3" titulo="Meio aberto" cor="ambar">
+
+Deixa passar algumas chamadas de teste.
+
+Se funcionarem, fecha. Se falharem, abre de novo.
+
+</Caixa>
+</Caixas>
+
+Os nomes vêm da eletricidade e confundem na primeira leitura: circuito fechado é o que deixa a corrente passar.
+
+```java
+@CircuitBreaker(name = "avisos",
+    fallbackMethod = "confirmarDepois")
+void confirmar(Ingresso ingresso) {
+  fornecedorDeEmail.enviar(ingresso);
+}
+
+void confirmarDepois(Ingresso ingresso,
+    Throwable erro) {
+  pendentes.guardar(ingresso);
+}
+```
+
+O segundo método é a **alternativa** (*fallback*): o que fazer quando o disjuntor está aberto. Na Xote, a compra termina, o ingresso aparece na tela, e o e-mail fica guardado para sair quando o fornecedor voltar. O cliente recebe um serviço um pouco pior em vez de um erro, o que se chama **degradação graciosa** (*graceful degradation*).
+
+### Compartimentos
+
+A última proteção limita quanto de um serviço cada vizinho pode ocupar. Vendas separou as suas *threads* em grupos: vinte para falar com Avisos, sessenta para Pagamentos, e assim por diante. Se Avisos travar, prende as vinte dele, e as outras continuam vendendo. O padrão se chama **anteparo** (*bulkhead*), nome das paredes que dividem o casco de um navio em compartimentos estanques, para que um rombo alague um compartimento e o navio continue flutuando.
+
+<VidaReal titulo="O quadro de luz">
+
+Um curto no chuveiro derruba o disjuntor do banheiro. A geladeira continua ligada, porque cada circuito da casa tem o seu, e a fiação não derrete, porque a corrente foi cortada antes. Você conserta o chuveiro, religa o disjuntor e observa: se ele cair de novo, o defeito continua lá. O disjuntor de software copia o quadro de luz peça por peça, até no gesto de religar para testar, que é o estado meio aberto.
+
+</VidaReal>
+
+A Netflix ficou conhecida por levar essa premissa ao extremo. Ela publicou em 2012 a biblioteca Hystrix, que por anos foi uma das implementações mais usadas de disjuntor em Java, e criou o Chaos Monkey, um programa que desliga servidores de produção ao acaso, em horário de trabalho, para obrigar todo serviço a sobreviver à queda do vizinho. O artigo de Lewis e Fowler chama essa atitude de **projeto para a falha** (*design for failure*).
+
+<ParaGuardar>
+
+São cinco proteções, cada uma para um caso. O **tempo-limite** impede a espera sem fim, a **retentativa com recuo** cobre a falha passageira em operação repetível, o **disjuntor** para de chamar quem caiu, o **anteparo** impede que um vizinho ocupe o serviço inteiro, e a **alternativa** dá o que responder enquanto isso.
+
+</ParaGuardar>
+
+## Quem atende na porta
+
+Os serviços estavam mais firmes, e o aplicativo da Xote estava mais lento. A tela "meus ingressos" fazia quatro chamadas pela rede do celular: Vendas para os pedidos, Ingressos para os QR Codes, Catálogo para o nome e a data de cada show, Pagamentos para a situação da cobrança. Cada serviço conferia o login do seu jeito, e o aplicativo precisava saber o endereço de todos.
+
+Os endereços eram o segundo problema. Em junho, Vendas passava de três para quarenta cópias em poucos minutos e voltava a três de madrugada. Cada cópia nascia com um endereço novo e sumia sem avisar. Uma lista de endereços escrita num arquivo de configuração ficava errada em uma hora.
+
+### Uma porta só
+
+O roteador do capítulo 4, que já ficava na frente de tudo, ganhou atribuições e virou um **API gateway**. O aplicativo conhece um endereço só. O gateway confere o login uma vez, limita quantas chamadas cada cliente pode fazer por minuto (o *rate limiting*), encaminha cada pedido ao serviço certo e registra o que passa.
+
+Para a tela "meus ingressos", o gateway passou a fazer as chamadas internas e devolver uma resposta montada. Como o aplicativo do público, o painel do produtor e o leitor da portaria pedem coisas muito diferentes, a Xote acabou com três portas, uma para cada tipo de cliente. Sam Newman descreveu esse arranjo em 2015 com o nome de **BFF** (*Backend for Frontend*).
+
+<Conceito termo="API gateway" original="API Gateway">
+
+Ponto único de entrada para os clientes de fora. Encaminha cada chamada ao serviço responsável e concentra o que é comum a todos: autenticação, limite de uso, criptografia do tráfego e registro de acessos. Quando há um gateway por tipo de cliente, cada um é um **BFF**.
+
+</Conceito>
+
+### Onde está cada serviço
+
+Para os endereços que mudam, a saída foi um **registro de serviços** (*service registry*). Cada cópia de um serviço, ao subir, se inscreve no registro com o seu endereço e manda um sinal de vida a cada poucos segundos. Quando o sinal para, o registro a remove. Quem precisa chamar Vendas pergunta ao registro quais cópias estão de pé. Esse mecanismo é a **descoberta de serviços** (*service discovery*).
+
+Há dois jeitos de usá-la. Na descoberta **do lado do cliente**, o próprio serviço que chama consulta o registro e escolhe uma cópia. Na descoberta **do lado do servidor**, quem chama usa um nome fixo, e um balanceador na frente consulta o registro e escolhe. Nos dois casos alguém faz o **balanceamento de carga**, que distribui as chamadas entre as cópias. Na forma mais simples, uma de cada vez, em rodízio.
+
+<VidaReal titulo="O aeroporto">
+
+Ninguém decora de que portão sai o voo para Recife, porque o portão muda de um dia para o outro e às vezes na última hora. O passageiro guarda o número do voo e consulta o painel, que sempre sabe o portão do momento. E a inspeção de segurança acontece uma vez, na entrada da área de embarque, em vez de se repetir em cada portão. O painel faz o papel do registro de serviços, e a inspeção, o do gateway.
+
+</VidaReal>
+
+### O cano que quis pensar
+
+Com o gateway funcionando, apareceu a tentação de pôr regra nele. Alguém programou ali o cálculo da taxa de conveniência, com o argumento de que todo pedido passava por lá mesmo. Depois veio a regra de meia-entrada. Em seis meses, mudar uma regra de venda exigia publicar o gateway, que era de todas as equipes e de nenhuma.
+
+A geração anterior de sistemas distribuídos, a **SOA** (*Service-Oriented Architecture*, arquitetura orientada a serviços), tinha passado por isso com o **ESB** (*Enterprise Service Bus*), um barramento central que roteava, transformava e orquestrava as mensagens, e que em muitas empresas acumulou as regras de negócio. Os microsserviços herdaram da SOA a ideia de serviço e inverteram esse ponto. É a quarta característica da tabela do capítulo 3, **pontas inteligentes e canos simples** (*smart endpoints and dumb pipes*): a regra mora nos serviços, e o que fica no meio só transporta.
+
+<Comparativo>
+<Lado titulo="SOA clássica" tipo="neutro">
+
+- Barramento central (ESB), que guarda regras
+- Banco compartilhado é comum
+- Padrões definidos para a empresa inteira
+- Serviço grande, às vezes um sistema inteiro
+
+</Lado>
+<Lado titulo="Microsserviços" tipo="lilas">
+
+- Canos simples: HTTP e mensageria
+- Um banco por serviço
+- Cada equipe decide a sua tecnologia
+- Serviço do tamanho de uma capacidade do negócio
+
+</Lado>
+</Comparativo>
+
+A taxa de conveniência voltou para Vendas.
+
+<ParaGuardar rotulo="Onde estamos">
+
+Até aqui, a Xote dividiu o sistema e aprendeu a manter os pedaços de pé: banco por serviço, proteções contra a falha do vizinho, gateway e descoberta. Em todos esses capítulos um serviço pede algo a outro e espera.
+
+Daqui em diante a conversa muda de forma. Os serviços passam a avisar o que aconteceu, sem esperar por ninguém. É a segunda metade do título, a arquitetura orientada a eventos.
+
+</ParaGuardar>
+
+## Avisar em vez de mandar
+
+Mesmo protegido por disjuntores, o fechamento da compra em Vendas continuava sabendo demais. Ele chamava Pagamentos, Ingressos e Avisos, um por um. Quando o Financeiro precisou saber de cada venda para o borderô, ganhou uma linha ali. O marketing quis mandar notificação no celular, e foi mais uma linha. Cada interessado novo era uma alteração em Vendas e mais um elo na corrente do capítulo 6.
+
+A Marina propôs inverter o sentido da conversa. Em vez de um serviço mandar os outros trabalharem, cada serviço anuncia o que acabou de fazer, e quem tem interesse reage. Pagamentos aprova a cobrança e publica um fato:
+
+```json
+{
+  "id": "evt-7f3a91c2",
+  "tipo": "PagamentoAprovado",
+  "quando": "2026-06-12T10:00:07Z",
+  "dados": {
+    "pedido": "PED-48213",
+    "valor": 36000,
+    "forma": "PIX"
+  }
+}
+```
+
+Ingressos escuta esse fato e emite os ingressos. Ao terminar, publica o seu, `IngressoEmitido`. Avisos escuta `IngressoEmitido` e manda o e-mail. O Financeiro escuta os dois e monta o borderô. Pagamentos não sabe que esses três existem.
+
+Entre quem publica e quem escuta fica um intermediário, o **broker** de mensagens, que recebe cada evento e o entrega a quem se inscreveu. Com ele, Pagamentos termina o trabalho no instante em que publica. Se Avisos estiver fora do ar, o evento espera no broker, e o e-mail sai quando Avisos voltar.
+
+<Conceito termo="Arquitetura orientada a eventos" original="Event-Driven Architecture, EDA">
+
+Estilo em que os componentes se comunicam publicando e consumindo **eventos**, registros de fatos que já aconteceram. O **produtor** publica sem saber quem vai ler, o **broker** distribui, e cada **consumidor** reage no seu tempo. A comunicação é **assíncrona**: quem publica não espera resposta.
+
+</Conceito>
+
+Meses depois, quando a Xote criou um serviço para detectar cambistas, ele foi ligado ao `PagamentoAprovado` sem que a equipe de Pagamentos mudasse uma linha ou sequer fosse avisada.
+
+<VidaReal titulo="A revista por assinatura">
+
+A redação de uma revista fecha a edição e entrega à distribuidora. Ela não leva exemplar à casa de ninguém e não sabe o endereço dos leitores. A distribuidora tem a lista de assinantes e entrega um exemplar a cada um. Quando alguém assina, a redação não muda nada no seu trabalho, e se um assinante viaja, o exemplar dele espera na caixa de correio. O modelo de publicar e assinar repete esse arranjo, com a redação no papel de produtor, a distribuidora no de broker e o assinante no de consumidor.
+
+</VidaReal>
+
+### Comando, evento e consulta
+
+Nem toda mensagem é um evento, e a Xote confundiu os tipos mais de uma vez.
+
+<Caixas colunas={3}>
+<Caixa rotulo="Faça isto" titulo="Comando">
+
+Nome no imperativo: `EmitirIngresso`.
+
+Tem um destinatário, conhecido.
+
+Pode ser recusado.
+
+</Caixa>
+<Caixa rotulo="Isto aconteceu" titulo="Evento" cor="menta">
+
+Nome no passado: `IngressoEmitido`.
+
+Tem zero ou muitos ouvintes, que o produtor não conhece.
+
+Não pode ser recusado, porque já aconteceu.
+
+</Caixa>
+<Caixa rotulo="Como está isto?" titulo="Consulta" cor="cinza">
+
+Nome de pergunta: `BuscarIngresso`.
+
+Tem um destinatário e espera resposta.
+
+Não altera nada.
+
+</Caixa>
+</Caixas>
+
+O Davi publicou uma vez um "evento" chamado `EnviarEmailDeConfirmacao`. Era um comando com outro nome: tinha um destinatário só, e o produtor dependia de ele obedecer. O acoplamento continuava o mesmo, agora passando pelo broker.
+
+### Quanto o evento carrega
+
+Na primeira versão, `IngressoEmitido` levava só o número do ingresso. Para montar o e-mail, Avisos recebia o evento e chamava Ingressos, Catálogo e Vendas para buscar o resto. A corrente de chamadas síncronas tinha voltado, disparada por um evento.
+
+Martin Fowler separou em 2017 os usos que a expressão "orientado a eventos" mistura. Dois deles estavam em jogo ali.
+
+<Comparativo>
+<Lado titulo="Notificação de evento" tipo="lilas">
+
+O evento leva o mínimo: "o ingresso 9912 foi emitido".
+
+Quem precisa de mais chama o dono do dado.
+
+O evento fica pequeno, e as chamadas de volta aumentam.
+
+</Lado>
+<Lado titulo="Evento com estado" tipo="positivo">
+
+O evento leva os dados de que os ouvintes precisam: show, data, setor, e-mail do comprador.
+
+O ouvinte guarda a sua cópia e não chama ninguém.
+
+O ouvinte ganha autonomia, e os dados duplicados podem estar segundos atrasados.
+
+</Lado>
+</Comparativo>
+
+O segundo tem o nome comprido de *event-carried state transfer*, transferência de estado carregada pelo evento, e foi o formato que a Xote adotou nos eventos que cruzam serviços. É a diferença entre o SMS do banco que diz "sua fatura fechou", e obriga você a abrir o aplicativo para saber o valor, e a fatura completa que chega por e-mail.
+
+O terceiro uso da lista de Fowler, o *event sourcing*, aparece no capítulo 14.
+
+<Cuidado titulo="Evento não substitui pergunta">
+
+Quando quem chama precisa da resposta para continuar (este cupom é válido? quanto custa este setor?), a chamada síncrona é a ferramenta certa, com as proteções do capítulo 7. Na Xote convivem os dois estilos: perguntas por HTTP e fatos por eventos.
+
+</Cuidado>
+
+## Dez da manhã, vinte mil pessoas
+
+O teste de verdade veio em junho, na abertura de venda da noite mais concorrida do São João. Às 10h em ponto, 20 mil pessoas clicaram em "comprar".
+
+A operadora de cartão aceitava da Xote 150 cobranças por segundo, e os cliques chegavam a 2 mil por segundo. No desenho síncrono, cada clique abria uma chamada de Vendas para Pagamentos e ficava esperando. Os tempos-limite estouravam, os disjuntores abriam, e a maioria das pessoas via uma tela de erro com lugares ainda disponíveis.
+
+### A saída: uma fila entre a pressa e a capacidade
+
+Vendas deixou de chamar Pagamentos. Ao receber o clique, ela reserva os lugares por dez minutos, põe uma mensagem `CobrarPedido` numa **fila** e responde na hora ao comprador: *pedido recebido, estamos processando o pagamento*. Do outro lado da fila, Pagamentos retira as mensagens no ritmo que a operadora aguenta.
+
+Os 20 mil pedidos entraram na fila em dez segundos e foram cobrados em pouco mais de dois minutos, sem tela de erro para ninguém.
+
+A fila faz o **nivelamento de carga** (*load leveling*): absorve o pico de quem produz e entrega no ritmo de quem consome. Onde o gargalo é o próprio consumidor, como na emissão de ingressos, a Marina sobe mais cópias do serviço lendo a mesma fila. Cada mensagem vai para uma cópia só, e elas dividem o trabalho como os caixas de um banco diante da fila única. O padrão se chama **consumidores concorrentes** (*competing consumers*).
+
+### Fila e tópico
+
+O `CobrarPedido` da fila é um comando: precisa ser executado uma vez, por um consumidor. O `PagamentoAprovado` do capítulo anterior é um evento: interessa a vários serviços, e cada um precisa receber o seu. São dois tipos de canal.
+
+<Figura legenda="Na fila, as cópias de um serviço dividem as mensagens. No tópico, cada serviço inscrito recebe todas.">
+<FilaETopico />
+</Figura>
+
+| | Fila | Tópico |
+| --- | --- | --- |
+| Modelo | Ponto a ponto | Publicar e assinar |
+| Cada mensagem vai para | Um consumidor | Todos os assinantes |
+| Serve para | Distribuir trabalho | Anunciar fatos |
+| Na Xote | <code>Cobrar<wbr />Pedido</code> | <code>Pagamento<wbr />Aprovado</code> |
+
+Brokers como RabbitMQ e ActiveMQ, e serviços de nuvem como o Amazon SQS (filas) e o Amazon SNS (tópicos), cobrem os dois modelos, e é comum combiná-los: o evento é publicado num tópico, e cada serviço assinante tem a sua fila, de onde as suas cópias consomem.
+
+### Quando a fila não para de crescer
+
+A fila adia o problema da capacidade. Se os pedidos chegam mais rápido do que são atendidos por tempo demais, a fila cresce, a reserva de dez minutos vence antes da cobrança, e o comprador perde o lugar depois de ter esperado. É preciso avisar a ponta de entrada para ir mais devagar, o que se chama **contrapressão** (*backpressure*). Na Xote, ela aparece para o público como a sala de espera virtual: *você é o número 8.412 da fila*.
+
+<VidaReal titulo="A caixa-d'água">
+
+A água chega da rua num filete constante, e a casa consome em picos: três banhos e a máquina de lavar na mesma meia hora. A caixa-d'água fica entre os dois ritmos, enche de madrugada e esvazia às sete da manhã, e por isso o cano da rua pode ser fino. Quando ela enche, a boia fecha a entrada. A caixa trabalha como a fila, e a boia é a contrapressão, o aviso para a origem esperar.
+
+</VidaReal>
+
+### O preço: a resposta virou "recebido"
+
+A resposta ao comprador mudou de sentido. Antes, a tela dizia "compra confirmada". Agora diz "pedido recebido", e a confirmação chega segundos depois, por uma atualização da tela e pelo e-mail. No protocolo HTTP, é a diferença entre responder `200 OK` e `202 Accepted`. O aplicativo precisou de uma tela de "processando", o suporte precisou aprender a explicar o intervalo, e a compra agora pode falhar depois de o comprador ter lido "recebido". Os próximos três capítulos tratam do que acontece nesse intervalo.
+
+## O ingresso que chegou duas vezes
+
+Na semana seguinte, a Dona Socorro, de Patos, comprou dois ingressos para levar a neta ao show e recebeu quatro. Eram quatro QR Codes diferentes, todos válidos, por uma cobrança só. Na mesma noite, o lote de 5 mil lugares de um setor fechou com 5.037 ingressos emitidos.
+
+A causa estava no jeito como o broker garante a entrega. Ele entrega a mensagem, espera o consumidor responder "processei" (a **confirmação**, ou *ack*) e só então a apaga. Uma cópia do serviço de Ingressos recebeu o `PagamentoAprovado` da Dona Socorro, emitiu os dois ingressos e foi desligada pelo ajuste automático de escala antes de mandar a confirmação. O broker, sem resposta, fez o que devia e entregou a mensagem de novo, a outra cópia, que emitiu mais dois.
+
+### Três garantias de entrega
+
+| Garantia | Como funciona | O risco |
+| --- | --- | --- |
+| No máximo uma vez (*at-most-once*) | Entrega e esquece, sem esperar confirmação | Perder mensagem |
+| Pelo menos uma vez (*at-least-once*) | Reentrega até receber a confirmação | Entregar em dobro |
+| Exatamente uma vez (*exactly-once*) | O efeito acontece uma única vez | É cara e limitada. Na prática, se constrói com a segunda e um consumidor preparado |
+
+Para dinheiro e ingresso, perder mensagem é inaceitável, e por isso a Xote usa "pelo menos uma vez". A duplicata vem no pacote, e quem precisa lidar com ela é o consumidor.
+
+### A saída: o consumidor que não se repete
+
+Uma operação é **idempotente** quando executá-la duas vezes dá o mesmo resultado de executá-la uma. O serviço de Ingressos passou a anotar o identificador de cada evento que processa e a conferir a anotação antes de trabalhar.
+
+```java
+@Transactional
+void aoAprovar(PagamentoAprovado evento) {
+  if (processados.contem(evento.id())) {
+    return; // já tratei este evento
+  }
+  ingressos.salvar(
+      Ingresso.emitir(evento.pedido()));
+  processados.registrar(evento.id());
+}
+```
+
+A emissão e a anotação são gravadas na mesma transação, no banco do próprio serviço. Se o programa cair no meio, nenhuma das duas fica, e a reentrega faz o trabalho do zero. Se cair depois, a reentrega encontra a anotação e não faz nada.
+
+A cobrança ganhou proteção parecida do lado de fora. Cada pedido de cobrança enviado à operadora leva uma **chave de idempotência**, um identificador único do pedido. Se a mesma chave chegar duas vezes, a operadora devolve o resultado da primeira e não cobra de novo. Com isso, a retentativa do capítulo 7 ficou segura para Pagamentos.
+
+<Conceito termo="Consumidor idempotente" original="Idempotent Consumer">
+
+Consumidor que pode receber a mesma mensagem mais de uma vez **sem repetir o efeito**. Costuma guardar o identificador das mensagens já processadas ou usar uma chave natural do negócio, como o número do pedido. É o que torna segura a entrega "pelo menos uma vez".
+
+</Conceito>
+
+<VidaReal titulo="O botão do elevador">
+
+Quem está com pressa aperta o botão do elevador cinco vezes, e o elevador vem uma vez só. O primeiro toque acende a luz e registra a chamada, e os outros quatro encontram a luz acesa e não mudam nada. O fabricante sabia que o botão seria apertado em dobro e fez da repetição um gesto sem efeito. A luz acesa cumpre a função da anotação de "já processei".
+
+</VidaReal>
+
+### Fora de ordem, e sem conserto
+
+Dois outros defeitos apareceram na mesma época.
+
+Um cliente comprou e cancelou em seguida. Os eventos `PagamentoAprovado` e `PagamentoEstornado` foram pegos por cópias diferentes do Financeiro, e o estorno terminou de ser processado antes da venda. O borderô registrou a devolução de um ingresso que ainda não constava como vendido. Com vários consumidores em paralelo, a ordem de chegada não é garantida. As saídas são numerar as versões dentro do evento, para o consumidor reconhecer o que chegou atrasado, ou garantir que os eventos do mesmo pedido passem sempre pelo mesmo consumidor, o que o capítulo 14 mostra.
+
+O outro defeito foi uma mensagem que nenhum consumidor conseguia processar: o evento de um show cadastrado sem setor, que fazia Avisos falhar ao montar o e-mail. O broker reentregava, Avisos falhava de novo, e as mensagens boas esperavam atrás dela. É a **mensagem envenenada** (*poison message*). A solução é limitar as tentativas e, passado o limite, mover a mensagem para uma fila à parte, a **fila de mensagens mortas** (*dead letter queue*, ou DLQ), com um alerta para alguém olhar. Os Correios fazem coisa parecida com a encomenda que não conseguem entregar: depois de algumas tentativas, ela para de circular e fica guardada na agência, esperando alguém resolver.
+
+### Pago, e sem ingresso
+
+Havia ainda o defeito contrário à duplicata, mais raro e mais grave. O serviço de Pagamentos fazia duas coisas ao aprovar uma cobrança: gravava a aprovação no seu banco e publicava o `PagamentoAprovado` no broker. Em algumas dezenas de casos por mês, o programa caía entre uma coisa e outra. O pagamento constava como aprovado, o evento nunca saía, e o cliente ficava cobrado e sem ingresso.
+
+Inverter a ordem só trocava de defeito: evento publicado, gravação perdida, ingresso emitido para um pagamento que o banco de Pagamentos desconhecia. Banco e broker são dois sistemas, e não existe transação que cubra os dois. O problema se chama **escrita dupla** (*dual write*).
+
+A saída foi escrever num lugar só. Na mesma transação em que grava a aprovação, Pagamentos grava o evento numa tabela do próprio banco, a **caixa de saída**. Um processo separado lê essa tabela, publica no broker o que encontra e marca como enviado.
+
+```java
+@Transactional
+void aprovar(PagamentoId id) {
+  Pagamento pagamento =
+      pagamentos.buscar(id);
+  pagamento.aprovar();
+  pagamentos.salvar(pagamento);
+  caixaDeSaida.guardar(
+      new PagamentoAprovado(pagamento));
+}
+```
+
+Ou as duas gravações acontecem, ou nenhuma. Se o publicador cair depois de publicar e antes de marcar, ele publica de novo ao voltar, o evento sai em dobro, e o consumidor idempotente cuida do resto. Por isso as duas técnicas são adotadas juntas.
+
+<Conceito termo="Caixa de saída transacional" original="Transactional Outbox">
+
+Padrão em que o evento é gravado numa tabela do banco do serviço, **na mesma transação** da mudança de estado, e publicado depois por um processo à parte. Garante que nenhuma mudança fique sem o seu evento. Uma variação lê o próprio registro de transações do banco em vez de uma tabela, técnica chamada **captura de dados alterados** (*change data capture*, ou CDC).
+
+</Conceito>
+
+<VidaReal titulo="A caixa de saída do e-mail">
+
+Você escreve um e-mail no avião, sem internet, e toca em "enviar". A mensagem vai para a caixa de saída do celular, e quando o sinal volta, no desembarque, o aplicativo a despacha sozinho. Você não precisou lembrar de reenviar, e o texto não se perdeu, porque estava gravado antes de qualquer tentativa de envio. O padrão de software tem o mesmo nome e a mesma mecânica.
+
+</VidaReal>
+
+## A quadrilha e o marcador
+
+Num show com lotação esgotada, o Seu Aluísio contou trezentas cadeiras vazias. O sistema dizia que estavam vendidas. Eram lugares reservados por compras cujo pagamento tinha sido recusado, e que ninguém tinha devolvido ao lote.
+
+No monólito isso não acontecia. A compra era uma transação, e se a cobrança falhasse, a reserva voltava atrás junto. Agora a compra atravessa três serviços, cada um com o seu banco:
+
+1. Vendas reserva os lugares.
+2. Pagamentos cobra.
+3. Ingressos emite.
+
+Se o passo 2 falha, o passo 1 já está gravado em outro banco, e ninguém o desfaz.
+
+### A transação distribuída que os microsserviços evitam
+
+A solução clássica dos bancos de dados é a **confirmação em duas fases** (*two-phase commit*, ou 2PC). Um coordenador pergunta a cada participante se ele consegue gravar, todos travam os dados e respondem, e só com todos os "sim" o coordenador manda efetivar. É o casamento no cartório: o juiz pergunta a um, pergunta ao outro, e só declara casados depois de ouvir os dois.
+
+Entre microsserviços o 2PC é evitado. Enquanto o coordenador espera, os dados ficam travados em todos os participantes, e se ele cair no meio, ficam travados até ele voltar. Todos precisam estar no ar ao mesmo tempo, o que devolve a conta de disponibilidade do capítulo 6. E a operadora de cartão, que é de outra empresa, não participa da transação de ninguém.
+
+### A saída: uma sequência com caminho de volta
+
+A alternativa veio de um artigo de 1987, de Hector Garcia-Molina e Kenneth Salem, sobre transações de longa duração. No lugar de uma transação grande entra uma sequência de transações locais, cada uma no seu serviço. Para cada passo existe uma **compensação**, uma ação que desfaz o efeito dele. Se um passo falha, as compensações dos passos anteriores são executadas na ordem inversa.
+
+<Figura legenda="A saga da compra. Cada passo é uma transação local com a sua compensação, e o passo sem volta fica por último.">
+<Saga />
+</Figura>
+
+<Conceito termo="Saga" original="Saga">
+
+Sequência de transações locais que, juntas, realizam uma operação de negócio que atravessa vários serviços. Cada passo publica um evento ou responde a um comando que dispara o seguinte. Quando um passo falha, **transações de compensação** desfazem os anteriores. A saga abre mão do isolamento da transação única e fica com a consistência eventual.
+
+</Conceito>
+
+Compensar é diferente de voltar atrás. O `rollback` de um banco apaga a operação como se ela nunca tivesse existido. A compensação é uma operação nova, que fica registrada: na fatura do cartão aparecem a cobrança e o estorno, em duas linhas. E há passos sem volta, como o e-mail enviado, que por isso ficam para o fim da sequência, depois de tudo o que pode falhar.
+
+Durante a saga, o estado intermediário fica visível. Por alguns segundos existe um lugar reservado sem pagamento, e o resto do sistema precisa conviver com isso. Por isso os estados ganham nomes como `RESERVADO` e `AGUARDANDO_PAGAMENTO`, e toda reserva tem prazo de validade: sem pagamento em dez minutos, um evento de tempo dispara a compensação. As trezentas cadeiras do Seu Aluísio eram reservas sem prazo.
+
+### Quem comanda a dança
+
+Há dois jeitos de coordenar uma saga, e a Xote usou os dois.
+
+<Comparativo>
+<Lado titulo="Coreografia" tipo="lilas">
+
+Não há coordenador. Cada serviço escuta os eventos dos outros e reage.
+
+Vendas publica que reservou, Pagamentos reage e publica que cobrou, Ingressos reage.
+
+É simples com poucos passos, e os serviços ficam soltos.
+
+O fluxo inteiro não está escrito em lugar nenhum.
+
+</Lado>
+<Lado titulo="Orquestração" tipo="positivo">
+
+Um **orquestrador** conhece o roteiro, manda um comando a cada serviço e espera a resposta.
+
+Ele guarda em que passo cada compra está.
+
+O fluxo e as compensações ficam legíveis num lugar só.
+
+O orquestrador pode acumular regras que eram dos serviços.
+
+</Lado>
+</Comparativo>
+
+A Xote começou pela coreografia, que funcionou bem com três passos. Depois entraram a análise antifraude, o cupom de desconto e o seguro do ingresso. Com sete passos e doze eventos, ninguém conseguia dizer de cabeça o que acontecia quando o quinto passo falhava, e a resposta exigia ler o código de cinco equipes. A compra passou a ter um orquestrador, dentro de Vendas, com o roteiro e as compensações num arquivo só. Os fluxos curtos, como o envio de avisos, continuaram coreografados.
+
+<VidaReal titulo="A quadrilha de São João">
+
+Na quadrilha, o marcador fica ao microfone e comanda: "anarriê", "balancê", "olha a chuva", "é mentira". Os pares conhecem os passos, mas quem decide a hora de cada um e desfaz o túnel quando ele embola é o marcador. Tire o marcador e toque um forró: cada par se ajusta ao som e aos pares em volta, sem ninguém ao microfone, e o salão funciona enquanto a dança é simples. A quadrilha com marcador é a orquestração, e o forró de salão, a coreografia.
+
+</VidaReal>
+
+## A catraca sem sinal
+
+Na noite mais cheia do São João, 30 mil pessoas no parque de eventos saturaram a rede de celular. Os leitores da portaria, que consultavam o serviço de Ingressos a cada QR Code, pararam de receber resposta. A fila crescia, e a Marina e a Jussara discutiram pelo rádio o que fazer.
+
+A Marina queria segurar a entrada até o sinal voltar, porque um leitor sem conexão não tem como saber se aquele ingresso já passou por outro portão. A Jussara respondeu do meio da confusão:
+
+> Um ingresso repetido me custa uma entrada. Portão parado com esse povo todo me custa o show.
+
+As duas tinham razão, e a escolha entre as duas posições tem nome.
+
+### O teorema CAP
+
+Em 2000, Eric Brewer apresentou uma conjectura sobre sistemas distribuídos, demonstrada dois anos depois por Seth Gilbert e Nancy Lynch. Um sistema que guarda dados em mais de um nó pode querer três propriedades.
+
+<Caixas colunas={3}>
+<Caixa rotulo="C" titulo="Consistência">
+
+Todos os nós respondem com o mesmo dado, o mais recente.
+
+*Consistency*
+
+</Caixa>
+<Caixa rotulo="A" titulo="Disponibilidade" cor="menta">
+
+Todo pedido recebe uma resposta, mesmo com parte do sistema fora.
+
+*Availability*
+
+</Caixa>
+<Caixa rotulo="P" titulo="Tolerância a partição" cor="ambar">
+
+O sistema continua funcionando quando a rede se parte e os nós deixam de se falar.
+
+*Partition tolerance*
+
+</Caixa>
+</Caixas>
+
+O teorema diz que, quando a rede se parte, não dá para manter as outras duas. O nó isolado precisa escolher. Ou recusa responder, para não arriscar um dado velho, e fica com a consistência (o lado **CP**). Ou responde com o que tem e fica com a disponibilidade (o lado **AP**). Como partições de rede acontecem queira-se ou não, a escolha real é entre C e A, e só durante a partição.
+
+Naquela noite o leitor da portaria era o nó isolado. A posição da Marina era CP, e a da Jussara, AP.
+
+### A saída: decidir por operação
+
+A decisão ficou com a Jussara, porque é uma decisão de negócio. Os leitores passaram a baixar a lista de ingressos do show antes de os portões abrirem e a validar por ela quando não há sinal. Cada leitura fica guardada no aparelho e sobe para o serviço de Ingressos quando a conexão volta. Na portaria, a Xote escolheu a disponibilidade.
+
+Na venda do último lugar de um setor, a escolha é a contrária. Se Vendas não consegue confirmar que o lugar está livre, recusa a compra. Vender a mesma cadeira para duas pessoas custa mais caro do que pedir a alguém para tentar de novo.
+
+O preço da escolha AP é um intervalo em que as partes discordam. Dois portões podem aceitar o mesmo ingresso antes de se sincronizarem. Quando as leituras sobem, o sistema encontra o conflito ("ingresso lido no portão 2 às 21h14 e no portão 5 às 21h16") e aplica a regra que o negócio definiu, que na Xote é avisar a segurança do evento. Essa convergência com atraso é a **consistência eventual** (*eventual consistency*): parando as mudanças, depois de algum tempo todas as partes chegam ao mesmo valor.
+
+<Comparativo>
+<Lado titulo="ACID" tipo="lilas">
+
+Atomicidade, consistência, isolamento, durabilidade.
+
+A transação inteira vale ou não vale, e todos enxergam o mesmo dado na hora.
+
+É o que um banco relacional oferece dentro de um serviço.
+
+</Lado>
+<Lado titulo="BASE" tipo="positivo">
+
+*Basically Available, Soft state, Eventual consistency*.
+
+O sistema responde sempre, o estado pode estar em trânsito, e as partes convergem depois.
+
+É o que se consegue entre serviços.
+
+</Lado>
+</Comparativo>
+
+<VidaReal titulo="A urna eletrônica">
+
+A urna eletrônica brasileira não tem ligação com rede nenhuma. Ela passa o dia de votação isolada, recebendo votos, e nenhuma seção deixa de funcionar porque a internet da escola caiu. No encerramento, cada urna imprime o boletim com o resultado da seção, e os dados seguem para a totalização da Justiça Eleitoral. Durante a apuração, o total do país muda a cada lote de seções que chega, até fechar. É um sistema que escolheu ficar disponível em cada ponta e acertar o total depois, com um procedimento conhecido para a convergência.
+
+</VidaReal>
+
+### A tela que juntava quatro bancos
+
+A consistência eventual resolveu também a pendência do capítulo 5, a consulta que juntava tudo. A tela "meus ingressos" precisa do nome do show (Catálogo), dos lugares (Vendas), da situação do pagamento (Pagamentos) e do QR Code (Ingressos).
+
+A primeira saída é a **composição de APIs** (*API composition*): o BFF chama os quatro serviços e monta a resposta na memória. É simples, e a tela fica tão lenta quanto o mais lento dos quatro e cai quando um deles cai.
+
+A segunda é manter uma cópia pronta. Um serviço pequeno, Minha Conta, escuta `LugaresReservados`, `PagamentoAprovado` e `IngressoEmitido` e atualiza uma tabela com uma linha por ingresso, no formato exato da tela. A consulta virou uma leitura simples num banco só. Esse desenho, com um modelo para gravar e outro para ler, é o **CQRS**, explicado no capítulo 13 do [guia de DDD](/guias/ddd/). A cópia pode estar um ou dois segundos atrasada, o que para essa tela não faz diferença.
+
+O contador "restam 12 ingressos" do Catálogo funciona do mesmo jeito e erra do mesmo jeito: às vezes mostra 12 quando restam 9. Ninguém se prejudica, porque a conferência que vale é a de Vendas, na hora da reserva.
+
+## O diário que não apaga
+
+A Jussara queria enfrentar os cambistas. A ideia era um serviço de Antifraude que aprendesse com o histórico: o mesmo cartão comprando quarenta ingressos em CPFs diferentes, a mesma conta esgotando um setor em segundos. Para isso ele precisava dos eventos de compra dos últimos dois anos.
+
+Eles não existiam mais. O broker da Xote apagava cada mensagem depois de entregue e confirmada, que é o comportamento normal de uma fila. O que sobrava eram os bancos de cada serviço, cada um com o estado atual, no seu formato.
+
+Na mesma época, o Financeiro descobriu que tinha calculado errado a taxa de um tipo de ingresso durante três dias. A correção do código era simples. Refazer as contas daqueles três dias exigia receber de novo os eventos, que também tinham sido apagados.
+
+### A saída: guardar os eventos em ordem
+
+A Marina trouxe para os eventos de negócio uma ferramenta de outro tipo, o Apache Kafka, criado no LinkedIn e aberto ao público em 2011. No lugar da fila que esvazia, ele mantém um **log**: um registro em que cada evento novo é escrito no fim, recebe um número de posição e fica guardado por dias, por anos ou para sempre, conforme a configuração.
+
+Ler não apaga. Cada consumidor guarda o número da última posição que leu, o **offset**, e continua dali. Dois consumidores leem o mesmo log em ritmos diferentes sem se atrapalhar, e um consumidor novo pode começar da posição zero.
+
+<Figura legenda="Um trecho do log. Os eventos ficam guardados em ordem, e cada grupo de consumidores sabe onde parou.">
+<Log />
+</Figura>
+
+O Antifraude nasceu com o que deu para reconstruir dos bancos de Vendas e de Pagamentos. Um ano depois, quando a equipe quis testar um modelo novo de detecção, bastou criar um consumidor e mandá-lo ler o log desde o começo. E na vez seguinte em que o Financeiro corrigiu um cálculo, voltou o offset três dias e processou tudo de novo. Reler o log dessa forma se chama **replay**.
+
+### Partições e a ordem dos fatos
+
+Um log só, lido por um consumidor só, não daria conta de junho. O Kafka divide cada tópico em **partições**, que são logs independentes, e espalha os eventos entre elas. A ordem é garantida dentro de cada partição, e só dentro dela.
+
+Quem decide a partição é a **chave** do evento. A Xote usa o número do pedido: todos os eventos do pedido PED-48213 caem na mesma partição, em ordem. O `PagamentoEstornado` que chegava antes do `PagamentoAprovado`, no capítulo 11, deixou de acontecer. É a lógica das filas do supermercado: dentro de uma fila, quem chegou antes é atendido antes, e entre filas diferentes ninguém garante nada.
+
+As cópias de um mesmo serviço formam um **grupo de consumidores** (*consumer group*) e dividem as partições entre si, cada partição lida por uma cópia. Dentro do grupo, o log se comporta como fila e distribui o trabalho. Grupos diferentes, como Financeiro e Antifraude, recebem cada um todos os eventos, como num tópico.
+
+| | Fila tradicional | Log de eventos |
+| --- | --- | --- |
+| Depois de lida, a mensagem | É apagada | Continua guardada |
+| Quem sabe o que já foi lido | O broker | Cada consumidor, pelo offset |
+| Reprocessar o passado | Não dá | Basta voltar o offset |
+| Ordem | Pode se perder com vários consumidores | Garantida por partição |
+| Exemplos | RabbitMQ, Amazon SQS | Apache Kafka, Amazon Kinesis |
+| Uso típico | Distribuir tarefas | Histórico de fatos para vários leitores |
+
+<Conceito termo="Streaming de eventos" original="Event Streaming">
+
+Modelo em que os eventos são gravados em sequência num **log** durável e ordenado, dividido em partições. Os consumidores leem no próprio ritmo, controlam a própria posição e podem reler o passado. É a base de plataformas como o Apache Kafka.
+
+</Conceito>
+
+<VidaReal titulo="O Diário Oficial">
+
+O Diário Oficial sai em edições numeradas e datadas, e nenhuma edição antiga é alterada. Quando um edital de concurso sai com erro, ninguém reimprime a edição daquele dia: publica-se uma retificação numa edição nova. Cada leitor acompanha do ponto em que parou, e quem começa a estudar hoje pode ler as edições do ano passado. A imprensa oficial não sabe quem lê nem em que página cada um está. O número da edição corresponde ao offset, e a retificação, ao evento novo que corrige o anterior sem apagá-lo.
+
+</VidaReal>
+
+Quando o log passa a ser a fonte da verdade de um serviço, e o estado atual é calculado a partir dos eventos guardados, o desenho se chama **event sourcing**. Ele também está no capítulo 13 do guia de DDD, com o exemplo do extrato bancário.
+
+### O campo que mudou de nome
+
+Guardar eventos por anos trouxe um problema que a fila escondia. A equipe de Pagamentos resolveu deixar o evento mais claro e trocou o campo `valor` por `valorEmCentavos`. Publicou numa quarta-feira, e o Financeiro, o Minha Conta e o Antifraude, que liam `valor`, pararam de funcionar no mesmo minuto.
+
+O evento que atravessa serviços é um **contrato**. O contrato de um log é mais rígido que o de uma API, porque os eventos antigos continuam lá, no formato antigo, e o consumidor que relê o passado precisa entender os dois. As regras que a Xote adotou:
+
+- **Acrescentar é permitido.** Campo novo e opcional não quebra ninguém.
+- **Remover, renomear ou mudar o sentido de um campo é proibido** dentro da mesma versão.
+- **Mudança incompatível vira versão nova**, publicada ao lado da antiga por um prazo combinado, até todos os consumidores migrarem.
+- **O consumidor ignora o que não conhece**, em vez de falhar ao ver um campo novo. É o **leitor tolerante** (*tolerant reader*).
+
+Para não depender de disciplina, os formatos passaram a ficar num **registro de esquemas** (*schema registry*), que recusa a publicação de um evento incompatível com as versões anteriores. Para as APIs síncronas, a prática equivalente são os **testes de contrato**: cada consumidor escreve o que espera da API, e esses testes rodam na publicação do fornecedor.
+
+<VidaReal titulo="O nono dígito">
+
+Em 29 de julho de 2012, os celulares do DDD 11 ganharam um nono dígito, e a mudança se espalhou pelo resto do país nos anos seguintes, com conclusão prevista para 2016. Milhões de agendas, cadastros e sistemas guardavam números de oito dígitos. A Anatel fez a troca em etapas: por um período, as ligações discadas no formato antigo continuaram sendo completadas, com uma gravação pedindo para acrescentar o 9 da próxima vez. As duas versões do contrato conviveram por um prazo, com aviso antes de a antiga ser desligada, e a Xote passou a seguir o mesmo roteiro com os seus eventos.
+
+</VidaReal>
+
+## Onde foi parar a compra da Dona Socorro?
+
+A Dona Socorro voltou a ligar para o suporte. Dessa vez tinha pagado R$ 360 por Pix, às 10h02, por dois ingressos, e não tinha recebido nenhum.
+
+Nos tempos do monólito, o Téo abriria o arquivo de log e procuraria pelo CPF. Agora a compra tinha passado por um gateway, cinco serviços, uma fila e um tópico. Cada serviço tinha várias cópias, cada cópia gravava o seu log na própria máquina, e as cópias que o ajuste de escala desligava levavam o log junto. O Téo passou quatro horas entrando em máquinas, uma por uma, até achar o pedido.
+
+### A saída: três jeitos de olhar o sistema
+
+A capacidade de entender o que acontece dentro de um sistema a partir do que ele emite se chama **observabilidade** (*observability*), e costuma ser dividida em três tipos de sinal.
+
+<Caixas colunas={3}>
+<Caixa rotulo="O que aconteceu" titulo="Logs">
+
+Registros de fatos, com data e contexto.
+
+Vão para um lugar central, em formato estruturado, para busca.
+
+</Caixa>
+<Caixa rotulo="Quanto e com que frequência" titulo="Métricas" cor="menta">
+
+Números ao longo do tempo: compras por segundo, tempo de resposta, erros, tamanho das filas.
+
+Alimentam painéis e alertas.
+
+</Caixa>
+<Caixa rotulo="Por onde passou" titulo="Rastros" cor="ambar">
+
+O caminho de um pedido por todos os serviços, com o tempo gasto em cada parada.
+
+*Distributed tracing*
+
+</Caixa>
+</Caixas>
+
+O que amarra os três é um identificador. O gateway gera um **ID de correlação** para cada pedido que entra, e todo serviço o repassa adiante, nos cabeçalhos das chamadas HTTP e nos metadados dos eventos, e o escreve em cada linha de log. Buscar por esse identificador devolve a história inteira de um pedido, em ordem, de todos os serviços.
+
+No rastreamento distribuído, a jornada inteira é um **rastro** (*trace*), e cada parada dela, dentro de um serviço ou esperando numa fila, é um **trecho** (*span*), com início e duração. O padrão aberto mais usado para gerar esses sinais é o OpenTelemetry.
+
+<Figura legenda="O rastro da compra da Dona Socorro. Cada barra é um trecho da viagem, na ordem em que aconteceu, com o tempo gasto ao lado. O último mostra onde o pedido parou.">
+<Rastro />
+</Figura>
+
+Com o rastreamento instalado, o suporte achou a compra em três minutos. O `PagamentoAprovado` da Dona Socorro estava na fila de mensagens mortas do serviço de Ingressos. Ela tinha comprado no lote "meia-entrada idoso", criado naquela manhã, e uma cópia antiga de Ingressos ainda não conhecia aquele tipo de lote. A mensagem foi reprocessada, os ingressos chegaram, e a equipe criou um alerta para quando a fila de mensagens mortas deixa de estar vazia.
+
+<VidaReal titulo="O código de rastreio">
+
+Uma encomenda dos Correios passa por agência, centro de tratamento, caminhão, outro centro e carteiro. Cada unidade registra a passagem no sistema dela, e o que permite a você ver a viagem inteira numa tela é o código colado na caixa, lido em todas as paradas. Sem ele, achar um pacote exigiria telefonar para cada unidade do caminho. O ID de correlação faz esse papel para um pedido, e cada leitura registrada equivale a um trecho do rastro.
+
+</VidaReal>
+
+As métricas completaram o quadro. A mais útil para a parte de eventos foi o **atraso do consumidor** (*consumer lag*), a distância entre o último evento publicado e o último que cada serviço processou. Quando esse número cresce, algum consumidor está ficando para trás, e dá para agir antes de o cliente ligar.
+
+### Cento e quarenta publicações por mês
+
+Nove serviços publicados várias vezes por semana somavam 140 publicações por mês, e nenhuma podia depender de alguém copiando arquivo na mão. A característica "automação de infraestrutura", da tabela do capítulo 3, virou uma lista de peças.
+
+Cada serviço é empacotado num **contêiner**, uma imagem com o programa e tudo de que ele precisa para rodar, igual no notebook e em produção. O formato se popularizou com o Docker, a partir de 2013. Um **orquestrador de contêineres**, o Kubernetes, aberto pelo Google em 2014, decide em que máquina cada cópia roda, reinicia as que morrem, sobe e desce cópias conforme a carga e faz a descoberta de serviços do capítulo 8. Para saber se uma cópia está saudável, ele chama periodicamente um endereço de **verificação de saúde** (*health check*) que cada serviço expõe.
+
+Cada serviço tem a sua **esteira de entrega** (*pipeline* de CI/CD): a cada mudança, o código é compilado, testado e publicado sem intervenção manual. A configuração (endereços, senhas, limites) fica fora do código, no ambiente, como recomenda a lista de doze práticas conhecida como *Twelve-Factor App*, publicada em 2011 por engenheiros da Heroku.
+
+A troca de versão em produção tem três estratégias usuais.
+
+<Caixas colunas={3}>
+<Caixa rotulo="Aos poucos" titulo="Rolling" cor="cinza">
+
+As cópias são trocadas uma a uma. Por um tempo, a versão velha e a nova atendem juntas.
+
+</Caixa>
+<Caixa rotulo="Dois ambientes" titulo="Blue-green">
+
+A versão nova sobe inteira ao lado da atual, e o tráfego vira de uma vez. Para voltar, vira-se de novo.
+
+</Caixa>
+<Caixa rotulo="Uma amostra" titulo="Canário" cor="ambar">
+
+A versão nova recebe 5% do tráfego. Se as métricas ficarem boas, a fatia cresce.
+
+*Canary release*
+
+</Caixa>
+</Caixas>
+
+As proteções do capítulo 7 também saíram de dentro do código. Em vez de cada serviço implementar tempo-limite, retentativa e disjuntor na sua linguagem, um pequeno proxy roda ao lado de cada cópia, o **sidecar**, e intercepta todas as chamadas que entram e saem. O conjunto desses proxies, com o painel que os configura, é a **malha de serviços** (*service mesh*). Ela também cifra o tráfego entre os serviços e gera os rastros sem que as equipes escrevam código para isso.
+
+## Vinte e três serviços para catorze pessoas
+
+Com a plataforma pronta, criar um serviço novo ficou fácil, e o Davi criou vários: um de CEP, um que gerava QR Code, um de cupom, um de PDF e um que validava CPF, entre outros. Em um ano a Xote tinha 23 serviços e os mesmos catorze programadores.
+
+Cada serviço tinha esteira, painel, alertas, escala de plantão e bibliotecas para atualizar. A conta da nuvem fora de junho triplicou. Um programador novo levava dois meses para conseguir rodar uma compra completa no próprio notebook.
+
+O sinal mais claro veio com a meia-entrada para idosos. A funcionalidade mexeu em seis serviços, que precisaram ser publicados numa ordem exata, numa madrugada, com as seis equipes acordadas. A Xote tinha reconstruído o monólito com uma rede no meio. Era o monólito distribuído do capítulo 5, alcançado por outro caminho.
+
+Os sintomas apareceram juntos:
+
+- uma funcionalidade comum exige alterar vários serviços;
+- os serviços precisam ser publicados juntos, em ordem;
+- um serviço não faz nada de útil sem chamar outros três;
+- as equipes passam mais tempo combinando interfaces do que entregando.
+
+### Juntar de volta
+
+A Marina e o Téo passaram um trimestre juntando serviços. CEP, QR Code, PDF e validador de CPF viraram bibliotecas ou módulos dentro de quem os usava, e o cupom voltou para Vendas. De 23, a Xote voltou aos nove serviços.
+
+O critério passou a ser escrito. Um módulo só vira serviço separado quando tem pelo menos um destes motivos:
+
+- precisa escalar de forma muito diferente do resto, como Vendas em junho;
+- precisa ser publicado em outro ritmo, por outra equipe;
+- uma falha dele precisa ficar isolada, como a do borderô;
+- exige uma tecnologia diferente, como a busca do Catálogo.
+
+Sem nenhum deles, fica como módulo.
+
+<VidaReal titulo="Vinte e três casas para catorze moradores">
+
+Cada casa tem telhado para consertar, conta de luz, portão, chave e imposto, por menor que seja. Catorze pessoas espalhadas em 23 casas passariam o mês cuidando de casa, e para tomar café juntas precisariam atravessar a rua. Em poucas casas com bons cômodos, moram melhor. O serviço tem o custo fixo de uma casa, e o módulo, o de um cômodo, que tem porta e parede e divide o telhado com os outros.
+
+</VidaReal>
+
+### Quem voltou atrás, e quem foi até o fim
+
+Outras empresas recuaram do mesmo jeito. Em 2018, a engenheira Alexandra Noonan contou, num texto chamado *Goodbye Microservices*, por que a Segment juntou de volta num serviço só os mais de cem microsserviços que cuidavam das integrações com parceiros: o custo de operar e atualizar todos tinha passado do benefício. Em março de 2023, uma equipe do Amazon Prime Video relatou que o serviço de monitoramento de qualidade de áudio e vídeo, montado com componentes distribuídos, foi refeito como um processo só e teve o custo de infraestrutura reduzido em mais de 90%. O relato tratava só daquele serviço.
+
+O caminho contrário também tem exemplo famoso. Em agosto de 2008, a Netflix passou três dias sem conseguir despachar DVDs por causa de uma falha no banco de dados central. A empresa conta que foi ali que decidiu sair do sistema único, num centro de dados próprio, para centenas de serviços na nuvem. A migração terminou em janeiro de 2016, mais de sete anos depois.
+
+### Quando não usar
+
+Martin Fowler escreveu em 2015 um texto curto com a recomendação no título, *MonolithFirst*. Ele observou que quase todas as histórias de sucesso com microsserviços que conhecia tinham começado com um monólito que cresceu demais, e que quase todos os sistemas nascidos como microsserviços tinham acabado em problemas sérios. As fronteiras certas só ficam visíveis depois que o negócio é conhecido, e mover uma fronteira entre serviços custa muito mais do que mover entre módulos.
+
+Algumas perguntas ajudam a decidir:
+
+- **A equipe passa de uma dúzia de pessoas?** Abaixo disso, um monólito modular costuma dar a mesma organização por uma fração do custo.
+- **As fronteiras do negócio já são conhecidas?** Se ainda mudam todo mês, mantenha tudo num programa só.
+- **Há partes com carga ou ritmo muito diferentes?** Se tudo cresce junto e muda junto, não há o que separar.
+- **A empresa tem automação e observabilidade?** Sem esteira, alertas e rastreamento, cada serviço novo é mais um lugar para o defeito se esconder.
+
+A Xote cometeu todos os tropeços da tabela.
+
+| Tropeço | Como aparece | O que fazer |
+| --- | --- | --- |
+| Banco compar&shy;tilhado | Uma coluna renomeada quebra o serviço de outra equipe | Um banco por serviço, com dados só pela API ou por eventos |
+| Corrente síncrona longa | A compra depende de cinco serviços no ar ao mesmo tempo | Eventos onde não se precisa de resposta, proteções onde se precisa |
+| Retentativa sem idem&shy;potência | Cobrança ou ingresso em dobro | Chave de idem&shy;potência e consumidor idem&shy;potente |
+| Comando disfarçado de evento | <code>EnviarEmail<wbr />DeConfirmacao</code> publicado num tópico | Nomear o fato, no passado |
+| Gateway com regra de negócio | Mudar uma regra exige publicar o gateway | Regra nos serviços, canos simples |
+| Nanos&shy;serviços | Mais serviços do que progra&shy;madores | Juntar o que não tem motivo próprio para rodar separado |
+| Reescrita completa | Meses sem entregar e virada num dia só | Figueira estrangu&shy;ladora |
+| Sistema às cegas | Quatro horas para achar uma compra | Logs centrais, métricas e rastrea&shy;mento |
+
+## O mapa de bolso
+
+A Xote hoje vende o São João de três estados com nove serviços. O Téo lidera a equipe de Vendas, o Davi cuida da plataforma que as outras equipes usam para publicar, e a Marina ainda desliga um servidor de produção ao acaso, de vez em quando, para ver se alguém percebe. A Dona Socorro foi ao show com a neta.
+
+Cada peça deste guia entrou na história por causa de um problema.
+
+| Quando o problema é | A peça | Para lembrar |
+| --- | --- | --- |
+| Sistema pequeno, equipe pequena | Monólito | A barraca de pastel |
+| Um defeito derruba tudo, e tudo escala junto | Micros&shy;serviços | A central de atendimento ao cidadão |
+| Trocar o sistema sem parar de vender | Figueira estrangu&shy;ladora | O mata-pau |
+| Mudança de tabela quebra outra equipe | Banco por serviço | O frigobar no quarto |
+| Um vizinho lento trava quem o chama | Tempo-limite e disjuntor | O quadro de luz |
+| A falha de um ocupa o serviço inteiro | Anteparo | Os comparti&shy;mentos do navio |
+| O cliente fala com serviços demais | API gateway e BFF | A inspeção do aeroporto |
+| Endereços que mudam o tempo todo | Desco&shy;berta de serviços | O painel de embarque |
+| Todo interessado novo exige mudar o produtor | Eventos, publicar e assinar | A revista por assinatura |
+| Pico maior que a capacidade | Fila e consumidores concor&shy;rentes | A caixa-d'água |
+| Mensagem entregue em dobro | Consumidor idem&shy;potente | O botão do elevador |
+| Mensagem que nunca é processada | Fila de mensagens mortas | A encomenda guardada na agência |
+| Gravou no banco e o evento não saiu | Caixa de saída transa&shy;cional | A caixa de saída do e-mail |
+| Operação que atravessa vários bancos | Saga e compensação | A cobrança e o estorno na fatura |
+| Fluxo longo que ninguém enxerga inteiro | Orques&shy;tração | O marcador da quadrilha |
+| A rede caiu: responder ou esperar? | Teorema CAP | A urna eletrônica |
+| Consulta que junta dados de vários serviços | Composição de APIs ou CQRS | A tela "meus ingressos" |
+| Repro&shy;cessar o passado, com vários leitores | Log de eventos | O Diário Oficial |
+| Mudar o formato sem quebrar quem lê | Versão de contrato e leitor tolerante | O nono dígito |
+| Achar um pedido entre vinte máquinas | Rastrea&shy;mento e ID de correlação | O código de rastreio |
+| Serviços demais para a equipe | Juntar em módulos | As vinte e três casas |
+
+### Para continuar
+
+Seis livros para ir mais fundo:
+
+- ***Building Microservices***, de Sam Newman (2ª edição, 2021). O panorama mais completo, do corte dos serviços à operação.
+- ***Monolith to Microservices***, de Sam Newman (2019). Trata só da migração, com a figueira estranguladora em detalhe.
+- ***Microservices Patterns***, de Chris Richardson (2018). O catálogo dos padrões deste guia (saga, caixa de saída, gateway, CQRS), com código.
+- ***Release It!***, de Michael Nygard (2007, com 2ª edição em 2018). De onde vieram o disjuntor e o anteparo, contados por incidentes reais.
+- ***Designing Data-Intensive Applications***, de Martin Kleppmann (2017). Vai fundo em replicação, consistência, logs e fluxos de eventos.
+- ***Enterprise Integration Patterns***, de Gregor Hohpe e Bobby Woolf (2003). O vocabulário da mensageria, anterior aos microsserviços e ainda em uso.
+
+Num projeto de verdade, o começo mais seguro é o do Téo no capítulo 2: um monólito com módulos bem separados. Os serviços saem dele um a um, quando aparece um motivo que justifique pôr a rede no meio.
